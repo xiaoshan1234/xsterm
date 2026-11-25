@@ -65,7 +65,6 @@ export function Pane({
     terminal,
     paneTerminalId: pane.terminalId,
     paneConfigId: pane.configId,
-    terminals,
     paneIntents,
     paneSessionIntents,
     reportError,

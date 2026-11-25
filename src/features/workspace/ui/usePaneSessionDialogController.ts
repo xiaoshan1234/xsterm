@@ -4,8 +4,6 @@ import type { PaneId, TerminalId, WindowId, WorkspaceId } from "../../../models"
 import type { Terminal } from "../../terminal";
 import type { PaneIntentActions, PaneSessionIntentActions, PaneSplitDirection } from "../contracts";
 
-type DialogMode = "split" | "attach";
-
 interface UsePaneSessionDialogControllerOptions {
   workspaceId: WorkspaceId;
   windowId: WindowId;
@@ -13,7 +11,6 @@ interface UsePaneSessionDialogControllerOptions {
   terminal?: Terminal;
   paneTerminalId?: TerminalId;
   paneConfigId?: string;
-  terminals: readonly Terminal[];
   paneIntents: Pick<PaneIntentActions, "attachExistingTerminal" | "splitPaneWithTerminal">;
   paneSessionIntents: Pick<
     PaneSessionIntentActions,
@@ -29,14 +26,11 @@ export function usePaneSessionDialogController({
   terminal,
   paneTerminalId,
   paneConfigId,
-  terminals,
   paneIntents,
   paneSessionIntents,
   reportError,
 }: UsePaneSessionDialogControllerOptions) {
   const [showSessionDialog, setShowSessionDialog] = useState(false);
-  const [dialogMode, setDialogMode] = useState<DialogMode | null>(null);
-  const [pendingSplit, setPendingSplit] = useState<PaneSplitDirection | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
 
@@ -54,8 +48,6 @@ export function usePaneSessionDialogController({
 
   const resetDialog = useCallback(() => {
     setShowSessionDialog(false);
-    setPendingSplit(null);
-    setDialogMode(null);
   }, []);
 
   const attachTerminalToPane = useCallback(
@@ -84,14 +76,29 @@ export function usePaneSessionDialogController({
           .catch((error) => reportError("Failed to split terminal", error));
         return;
       }
-      setPendingSplit(direction);
-      setDialogMode("split");
-      setShowSessionDialog(true);
+      const configId = paneConfigId ?? terminal?.configId;
+      if (!configId) {
+        reportError(
+          "Failed to split terminal",
+          new Error("This pane has no launch configuration to create another terminal from."),
+        );
+        return;
+      }
+      void paneSessionIntents
+        .splitPaneWithSavedConfig({
+          workspaceId,
+          windowId,
+          paneId,
+          direction,
+          configId,
+        })
+        .catch((error) => reportError("Failed to split terminal", error));
     },
     [
       paneConfigId,
       paneId,
       paneIntents,
+      paneSessionIntents,
       paneTerminalId,
       reportError,
       terminal,
@@ -101,8 +108,6 @@ export function usePaneSessionDialogController({
   );
 
   const startAttach = useCallback(() => {
-    setPendingSplit(null);
-    setDialogMode("attach");
     setShowSessionDialog(true);
   }, []);
 
@@ -110,21 +115,7 @@ export function usePaneSessionDialogController({
     async (terminalId: TerminalId) => {
       if (!startSubmitting()) return;
       try {
-        if (dialogMode === "split" && pendingSplit) {
-          const terminalConfigId = terminals.find(
-            (candidate) => candidate.id === terminalId,
-          )?.configId;
-          await paneIntents.splitPaneWithTerminal({
-            workspaceId,
-            windowId,
-            paneId,
-            direction: pendingSplit,
-            terminalId,
-            configId: terminalConfigId,
-          });
-        } else if (dialogMode === "attach") {
-          await attachTerminalToPane(terminalId);
-        }
+        await attachTerminalToPane(terminalId);
         resetDialog();
       } catch (error) {
         reportError(
@@ -137,42 +128,19 @@ export function usePaneSessionDialogController({
         endSubmitting();
       }
     },
-    [
-      attachTerminalToPane,
-      dialogMode,
-      endSubmitting,
-      paneId,
-      paneIntents,
-      pendingSplit,
-      reportError,
-      resetDialog,
-      startSubmitting,
-      terminals,
-      windowId,
-      workspaceId,
-    ],
+    [attachTerminalToPane, endSubmitting, reportError, resetDialog, startSubmitting],
   );
 
   const selectConfig = useCallback(
     async (configId: string) => {
       if (!startSubmitting()) return;
       try {
-        if (dialogMode === "split" && pendingSplit) {
-          await paneSessionIntents.splitPaneWithSavedConfig({
-            workspaceId,
-            windowId,
-            paneId,
-            direction: pendingSplit,
-            configId,
-          });
-        } else if (dialogMode === "attach") {
-          await paneSessionIntents.attachSavedConfigToPane({
-            workspaceId,
-            windowId,
-            paneId,
-            configId,
-          });
-        }
+        await paneSessionIntents.attachSavedConfigToPane({
+          workspaceId,
+          windowId,
+          paneId,
+          configId,
+        });
         resetDialog();
       } catch (error) {
         reportError(
@@ -186,11 +154,9 @@ export function usePaneSessionDialogController({
       }
     },
     [
-      dialogMode,
       endSubmitting,
       paneId,
       paneSessionIntents,
-      pendingSplit,
       reportError,
       resetDialog,
       startSubmitting,

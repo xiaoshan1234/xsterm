@@ -47,7 +47,6 @@ function createController(kind: "regular" | "multiplexed") {
       terminal,
       paneTerminalId: terminal.id,
       paneConfigId: terminal.configId,
-      terminals: [terminal],
       paneIntents,
       paneSessionIntents,
       reportError,
@@ -73,24 +72,22 @@ describe("usePaneSessionDialogController", () => {
     expect(hook.result.current.showSessionDialog).toBe(false);
   });
 
-  it("uses the dialog flow for regular terminals", async () => {
-    const { hook, paneIntents } = createController("regular");
+  it("splits regular terminals from the current pane launch config without a dialog", async () => {
+    const { hook, paneIntents, paneSessionIntents } = createController("regular");
 
-    act(() => hook.result.current.startSplit("horizontal"));
-    expect(hook.result.current.showSessionDialog).toBe(true);
+    await act(async () => {
+      hook.result.current.startSplit("horizontal");
+      await Promise.resolve();
+    });
 
-    await act(() => hook.result.current.selectSession(createTerminalId(7)));
-
-    expect(paneIntents.splitPaneWithTerminal).toHaveBeenCalledWith(
-      expect.objectContaining({
-        workspaceId,
-        windowId,
-        paneId,
-        direction: "horizontal",
-        terminalId: createTerminalId(7),
-        configId: "config-1",
-      }),
-    );
+    expect(paneSessionIntents.splitPaneWithSavedConfig).toHaveBeenCalledWith({
+      workspaceId,
+      windowId,
+      paneId,
+      direction: "horizontal",
+      configId: "config-1",
+    });
+    expect(paneIntents.splitPaneWithTerminal).not.toHaveBeenCalled();
     expect(hook.result.current.showSessionDialog).toBe(false);
   });
 
