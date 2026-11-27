@@ -83,6 +83,24 @@ export function EditTerminalDialog({
 
   const sessionFields = (
     <>
+      <SessionTab
+        connectionType={config.type}
+        onConnectionTypeChange={() => undefined}
+        name={form.name}
+        onNameChange={form.setName}
+        selectedGroupId={form.selectedGroupId}
+        onGroupChange={form.setSelectedGroupId}
+        groups={groups}
+        localConfig={form.localConfig}
+        onLocalConfigChange={form.setLocalConfig}
+        sshConfig={form.sshConfig}
+        onSshConfigChange={(sshConfig) => {
+          form.setSshConfig(sshConfig);
+          form.setError("");
+        }}
+        hideConnectionSwitcher
+        hideNameAndGroup
+      />
       <div className="edit-terminal-fields">
         <FormField label="Name">
           <input
@@ -108,24 +126,6 @@ export function EditTerminalDialog({
           </select>
         </FormField>
       </div>
-      <SessionTab
-        connectionType={config.type}
-        onConnectionTypeChange={() => undefined}
-        name={form.name}
-        onNameChange={form.setName}
-        selectedGroupId={form.selectedGroupId}
-        onGroupChange={form.setSelectedGroupId}
-        groups={groups}
-        localConfig={form.localConfig}
-        onLocalConfigChange={form.setLocalConfig}
-        sshConfig={form.sshConfig}
-        onSshConfigChange={(sshConfig) => {
-          form.setSshConfig(sshConfig);
-          form.setError("");
-        }}
-        hideConnectionSwitcher
-        hideNameAndGroup
-      />
     </>
   );
 
