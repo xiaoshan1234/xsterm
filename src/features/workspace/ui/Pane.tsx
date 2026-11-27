@@ -84,6 +84,12 @@ export function Pane({
     terminalRef.current?.clear();
   }, []);
 
+  const refreshTerminalTui = useCallback(() => {
+    void terminalRef.current
+      ?.refreshTui()
+      .catch((error) => reportError("Failed to refresh TUI", error));
+  }, [reportError]);
+
   const selectAll = useCallback(() => {
     terminalRef.current?.selectAll();
   }, []);
@@ -118,6 +124,7 @@ export function Pane({
       copy: copySelection,
       paste: pasteFromClipboard,
       clear: clearTerminal,
+      refreshTui: refreshTerminalTui,
       editProperties: () => setPropertiesOpen(true),
       closePane: runtimeCommands.closePane,
       closeTerminal: runtimeCommands.closeTerminal,

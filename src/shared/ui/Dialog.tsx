@@ -13,6 +13,7 @@ interface DialogProps {
   isOpen: boolean;
   onClose: () => void;
   title: ReactNode;
+  description?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
   size?: "small" | "medium";
@@ -26,6 +27,7 @@ export function Dialog({
   isOpen,
   onClose,
   title,
+  description,
   children,
   footer,
   size = "medium",
@@ -48,7 +50,10 @@ export function Dialog({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="dialog-header">
-          <h2 className="dialog-title">{title}</h2>
+          <div className="dialog-heading">
+            <h2 className="dialog-title">{title}</h2>
+            {description && <p className="dialog-description">{description}</p>}
+          </div>
           <button className="dialog-close" onClick={onClose} aria-label="Close">
             <CloseIcon size={16} />
           </button>

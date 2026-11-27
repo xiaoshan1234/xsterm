@@ -126,6 +126,20 @@
   color: var(--ink);
 }
 
+.dialog-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dialog-description {
+  max-width: 56ch;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .dialog-close {
   width: 28px;
   height: 28px;

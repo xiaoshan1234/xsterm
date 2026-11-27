@@ -19,10 +19,16 @@ export interface SessionFormSidebarItem {
 interface SessionFormLayoutProps {
   topTabs?: SessionFormTab[];
   sidebarItems: SessionFormSidebarItem[];
+  sidebarLabel?: ReactNode;
   children: ReactNode;
 }
 
-export function SessionFormLayout({ topTabs, sidebarItems, children }: SessionFormLayoutProps) {
+export function SessionFormLayout({
+  topTabs,
+  sidebarItems,
+  sidebarLabel,
+  children,
+}: SessionFormLayoutProps) {
   const hasTopTabs = !!topTabs && topTabs.length > 0;
   return (
     <div className="terminal-form-layout">
@@ -41,6 +47,7 @@ export function SessionFormLayout({ topTabs, sidebarItems, children }: SessionFo
       )}
       <div className="dialog-body">
         <nav className="dialog-sidebar" aria-label="Section">
+          {sidebarLabel && <div className="dialog-sidebar-heading">{sidebarLabel}</div>}
           {sidebarItems.map((item) => (
             <div
               key={item.id}

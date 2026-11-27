@@ -19,6 +19,7 @@ import { scrollToBookmarkLine } from "./bookmarkScroll";
 import { usePasteBatcher } from "./usePasteBatcher";
 import { filterTerminalInput } from "./terminalInput";
 import { countLines } from "./textTransform";
+import { refreshTui } from "./refreshTui";
 import { PasteConfirmDialog } from "./PasteConfirmDialog";
 import { useTerminalSurfacePorts } from "../state/TerminalSurfacePortsContext";
 import { useTerminalViewport } from "../state/TerminalViewportContext";
@@ -51,6 +52,7 @@ export interface TerminalRef {
   copySelection: () => Promise<void>;
   clear: () => void;
   pasteFromClipboard: () => Promise<void>;
+  refreshTui: () => Promise<void>;
 }
 
 const DEFAULT_XTERM_OPTIONS = {
@@ -478,6 +480,16 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
         clearBookmarksSession(terminalId);
         termRef.current?.clear();
       },
+      refreshTui: async () => {
+        const terminal = termRef.current;
+        if (!terminal) return;
+        await refreshTui(terminal, terminalId, {
+          isTmux: surfacePorts.session.isTmuxTerminal(terminalId),
+          capturePane: surfacePorts.tmux.capturePane,
+          resize: surfacePorts.session.resize,
+          isCurrent: () => termRef.current === terminal,
+        });
+      },
       pasteFromClipboard: async () => {
         try {
           const text = await clipboard.readText();
@@ -489,7 +501,15 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
         }
       },
     }),
-    [clearBookmarksSession, clipboard, requestPaste, termRef, terminalId],
+    [
+      clearBookmarksSession,
+      clipboard,
+      requestPaste,
+      surfacePorts.session,
+      surfacePorts.tmux.capturePane,
+      termRef,
+      terminalId,
+    ],
   );
 
   useEffect(() => {

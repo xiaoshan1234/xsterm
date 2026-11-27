@@ -101,31 +101,39 @@ export function EditTerminalDialog({
         hideConnectionSwitcher
         hideNameAndGroup
       />
-      <div className="edit-terminal-fields">
-        <FormField label="Name">
-          <input
-            type="text"
-            value={form.name}
-            onChange={(event) => form.setName(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") handleSave();
-            }}
-            autoFocus
-          />
-        </FormField>
-        <FormField label="Group">
-          <select
-            value={form.selectedGroupId}
-            onChange={(event) => form.setSelectedGroupId(Number(event.target.value))}
-          >
-            {groups.map((group) => (
-              <option key={group.id} value={group.id}>
-                {group.name}
-              </option>
-            ))}
-          </select>
-        </FormField>
-      </div>
+      <section className="edit-terminal-identity">
+        <div className="edit-terminal-identity__heading">
+          <span className="edit-terminal-identity__title">Identity</span>
+          <span className="edit-terminal-identity__hint">
+            How this terminal appears in the manager
+          </span>
+        </div>
+        <div className="edit-terminal-fields">
+          <FormField label="Name">
+            <input
+              type="text"
+              value={form.name}
+              onChange={(event) => form.setName(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") handleSave();
+              }}
+              autoFocus
+            />
+          </FormField>
+          <FormField label="Group">
+            <select
+              value={form.selectedGroupId}
+              onChange={(event) => form.setSelectedGroupId(Number(event.target.value))}
+            >
+              {groups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.name}
+                </option>
+              ))}
+            </select>
+          </FormField>
+        </div>
+      </section>
     </>
   );
 
@@ -145,6 +153,7 @@ export function EditTerminalDialog({
       isOpen={isOpen}
       onClose={onClose}
       title="Edit Terminal"
+      description="Tune the launch configuration, terminal behavior, and appearance for this saved terminal."
       className="edit-terminal-dialog"
       footer={
         <div className="dialog-footer-buttons">
@@ -157,7 +166,7 @@ export function EditTerminalDialog({
         </div>
       }
     >
-      <SessionFormLayout sidebarItems={sidebarItemProps}>
+      <SessionFormLayout sidebarItems={sidebarItemProps} sidebarLabel="Configuration">
         <SessionFormPanels
           form={form}
           connectionType={config.type}

@@ -10,6 +10,7 @@ export interface PaneMenuActions {
   copy: () => Promise<void>;
   paste: () => Promise<void>;
   clear: () => void;
+  refreshTui: () => void;
   /** open the live property editor for this pane's terminal. */
   editProperties: () => void;
   closePane: () => void;
@@ -32,8 +33,8 @@ export interface PaneMenuActions {
  * Layout:
  *  - Always: Split Horizontal, Split Vertical
  *  - If no terminal attached: Attach Terminal
- *  - If terminal attached: Select All, Copy, (Paste if connected), Clear Pane,
- *    Edit Properties
+ *  - If terminal attached: Select All, Copy, (Paste/Refresh TUI if connected),
+ *    Clear Pane, Edit Properties
  *  - Always: Close Pane (danger)
  *  - If terminal attached: Close Terminal (danger)
  *  - tmux terminal: New Tmux Window, Rename Tmux Window, Close Tmux Window
@@ -58,7 +59,10 @@ export function buildPaneContextMenu(
       { label: "Copy", onClick: actions.copy },
     );
     if (terminal.isConnected) {
-      items.push({ label: "Paste", onClick: actions.paste });
+      items.push(
+        { label: "Paste", onClick: actions.paste },
+        { label: "Refresh TUI", onClick: actions.refreshTui },
+      );
     }
     items.push({ label: "Clear Pane", onClick: actions.clear });
     items.push({ label: "Edit Properties…", onClick: actions.editProperties });

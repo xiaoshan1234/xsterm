@@ -22,6 +22,7 @@ const noopActions: PaneMenuActions = {
   copy: async () => undefined,
   paste: async () => undefined,
   clear: () => undefined,
+  refreshTui: () => undefined,
   editProperties: () => undefined,
   closePane: () => undefined,
   closeTerminal: () => undefined,
@@ -42,7 +43,7 @@ describe("buildPaneContextMenu", () => {
     ]);
   });
 
-  it("includes Select All, Copy, Paste, Clear Pane, Edit Properties, Close Pane, Close Terminal when a connected terminal is attached", () => {
+  it("includes Select All, Copy, Paste, Refresh TUI, Clear Pane, Edit Properties, Close Pane, Close Terminal when a connected terminal is attached", () => {
     const items = buildPaneContextMenu(terminal({ isConnected: true }), noopActions);
     expect(labels(items)).toEqual([
       "Split Horizontal",
@@ -50,6 +51,7 @@ describe("buildPaneContextMenu", () => {
       "Select All",
       "Copy",
       "Paste",
+      "Refresh TUI",
       "Clear Pane",
       "Edit Properties…",
       "Close Pane",
@@ -57,7 +59,7 @@ describe("buildPaneContextMenu", () => {
     ]);
   });
 
-  it("omits Paste when the terminal exists but is not connected", () => {
+  it("omits Paste and Refresh TUI when the terminal exists but is not connected", () => {
     const items = buildPaneContextMenu(terminal({ isConnected: false }), noopActions);
     expect(labels(items)).toEqual([
       "Split Horizontal",
@@ -80,6 +82,18 @@ describe("buildPaneContextMenu", () => {
       },
     });
     items.find((i) => i.label === "Edit Properties…")!.onClick();
+    expect(called).toBe(true);
+  });
+
+  it("Refresh TUI delegates to actions.refreshTui", () => {
+    let called = false;
+    const items = buildPaneContextMenu(terminal(), {
+      ...noopActions,
+      refreshTui: () => {
+        called = true;
+      },
+    });
+    items.find((i) => i.label === "Refresh TUI")!.onClick();
     expect(called).toBe(true);
   });
 

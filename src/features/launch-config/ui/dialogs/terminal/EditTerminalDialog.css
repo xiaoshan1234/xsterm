@@ -1,10 +1,18 @@
 /* Use the large dialog size for the sidebar + terminal configuration layout.
  * The viewport caps keep the dialog usable in narrow windows. */
 .dialog.edit-terminal-dialog {
-  width: min(780px, calc(100vw - 48px));
-  height: min(720px, calc(100vh - 48px));
-  max-width: 780px;
+  width: min(840px, calc(100vw - 48px));
+  height: min(760px, calc(100vh - 48px));
+  max-width: 840px;
   max-height: calc(100vh - 48px);
+}
+
+.dialog.edit-terminal-dialog .dialog-header {
+  padding: 20px 24px;
+}
+
+.dialog.edit-terminal-dialog .dialog-title {
+  font-size: 18px;
 }
 
 .dialog.edit-terminal-dialog .dialog-content {
@@ -13,27 +21,155 @@
   overflow: hidden;
 }
 
-.terminal-form-layout .dialog-sidebar {
-  overflow: hidden;
+.dialog.edit-terminal-dialog .terminal-form-layout {
+  background: var(--canvas-soft);
 }
-.terminal-form-layout .dialog-panel {
-  min-width: 0;
-  min-height: 0;
-  overflow-x: hidden;
+
+.dialog.edit-terminal-dialog .terminal-form-layout .dialog-sidebar {
+  padding: 18px 10px;
   overflow-y: auto;
 }
 
-.terminal-form-layout .dialog-panel > * {
+.dialog.edit-terminal-dialog .terminal-form-layout .dialog-sidebar-item {
+  margin: 2px 10px;
+  padding: 9px 12px;
+  border-left: 0;
+  border-radius: var(--radius-md);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.dialog.edit-terminal-dialog .terminal-form-layout .dialog-sidebar-item--active {
+  border-left: 0;
+}
+
+.dialog.edit-terminal-dialog .terminal-form-layout .dialog-sidebar-heading {
+  padding: 0 22px 12px;
+}
+
+.dialog.edit-terminal-dialog .terminal-form-layout .dialog-panel {
+  min-width: 0;
+  min-height: 0;
+  padding: 28px 32px 32px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--canvas-soft);
+}
+
+.dialog.edit-terminal-dialog .terminal-form-layout .dialog-panel > * {
   flex-shrink: 0;
 }
 
-.edit-terminal-fields {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-base);
+.dialog.edit-terminal-dialog .form-field {
+  gap: 7px;
+}
+
+.dialog.edit-terminal-dialog .form-field__label {
+  color: var(--body);
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+
+.dialog.edit-terminal-dialog .form-field input:not([type="checkbox"]),
+.dialog.edit-terminal-dialog .form-field select {
+  min-height: 38px;
+  background: var(--canvas-soft);
+  border-color: var(--hairline);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.dialog.edit-terminal-dialog .form-field input:not([type="checkbox"]):hover,
+.dialog.edit-terminal-dialog .form-field select:hover {
+  background: var(--surface-card);
+  border-color: var(--hairline-strong);
+}
+
+.dialog.edit-terminal-dialog .form-field input:not([type="checkbox"]):focus,
+.dialog.edit-terminal-dialog .form-field select:focus {
+  background: var(--surface-card);
+}
+
+.dialog.edit-terminal-dialog .terminal-section,
+.dialog.edit-terminal-dialog .terminal-tab__group,
+.dialog.edit-terminal-dialog .appearance-tab__group,
+.dialog.edit-terminal-dialog .input-tab__section,
+.dialog.edit-terminal-dialog .logging-tab {
+  padding: 20px;
+  background: var(--surface-card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+.dialog.edit-terminal-dialog .terminal-section__title,
+.dialog.edit-terminal-dialog .terminal-tab__group-title,
+.dialog.edit-terminal-dialog .appearance-tab__group-title,
+.dialog.edit-terminal-dialog .input-tab__section-title,
+.dialog.edit-terminal-dialog .logging-tab__group-title {
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dialog.edit-terminal-dialog .terminal-tab,
+.dialog.edit-terminal-dialog .appearance-tab,
+.dialog.edit-terminal-dialog .input-tab {
+  gap: 20px;
+}
+
+.edit-terminal-identity {
   padding-top: var(--space-lg);
   margin-top: var(--space-lg);
   border-top: 1px solid var(--hairline);
+}
+
+.edit-terminal-identity__heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-base);
+  margin-bottom: var(--space-base);
+}
+
+.edit-terminal-identity__title {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.edit-terminal-identity__hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.edit-terminal-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(180px, 1fr);
+  gap: var(--space-base);
+}
+
+.dialog.edit-terminal-dialog .dialog-footer {
+  background: var(--canvas-soft);
+}
+
+.dialog.edit-terminal-dialog .dialog-footer-buttons {
+  justify-content: flex-end;
+}
+
+@media (max-width: 700px) {
+  .edit-terminal-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .edit-terminal-identity__heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-xxs);
+  }
 }
 
 .edit-terminal-note {
