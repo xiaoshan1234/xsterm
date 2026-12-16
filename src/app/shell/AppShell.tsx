@@ -28,6 +28,7 @@ export interface AppShellProps {
   isTextSenderOpen: boolean;
   isInteractionBlocked?: boolean;
   onSelectTool: (tool: ToolId) => void;
+  onOpenSettings: () => void;
   disabledTools?: readonly ToolId[];
   disabledToolReason?: Partial<Record<ToolId, string>>;
 }
@@ -48,6 +49,7 @@ export function AppShell({
   isTextSenderOpen,
   isInteractionBlocked = false,
   onSelectTool,
+  onOpenSettings,
   disabledTools,
   disabledToolReason,
 }: AppShellProps) {
@@ -70,6 +72,7 @@ export function AppShell({
             <Toolbar
               activeTool={activeTool}
               onSelectTool={onSelectTool}
+              onOpenSettings={onOpenSettings}
               disabledTools={disabledTools}
               disabledToolReason={disabledToolReason}
             />

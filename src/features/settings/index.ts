@@ -5,7 +5,7 @@ export {
   persistKeybindingsOverrides,
 } from "./persistence/settingsStorage";
 export { settingsRepository, type SettingsRepository } from "./persistence/settingsRepository";
-export { SettingsPanel } from "./ui/SettingsPanel";
+export { SettingsDialog } from "./ui/SettingsDialog";
 export { KeybindingsPanel } from "./ui/KeybindingsPanel";
 export {
   SessionPreferencesProvider,

@@ -8,6 +8,7 @@ import {
   EditTmuxDialog,
 } from "../../features/launch-config";
 import { SaveDialog } from "../../features/workspace";
+import { SettingsDialog } from "../../features/settings";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { ErrorDialog } from "./ErrorDialog";
 import { GlobalOverlayHost } from "./GlobalOverlayHost";
@@ -136,6 +137,7 @@ export function RuntimeOverlays({
           label="Workspace Name"
         />
       )}
+      <SettingsDialog isOpen={!error && dialog?.kind === "settings"} onClose={onCloseDialog} />
       <ConfirmDialog
         isOpen={!error && confirm !== null}
         title={confirm?.title ?? ""}

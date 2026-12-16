@@ -104,6 +104,22 @@ describe("AppShellPreview", () => {
     expect(container.querySelector(".shell-text-sender-slot")).toBeTruthy();
   });
 
+  it("opens Settings as a dialog instead of a sidebar panel", () => {
+    const { container } = render(<AppShellPreview />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+
+    expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
+
+    const closeButton = container.querySelector<HTMLButtonElement>(
+      ".settings-dialog .dialog-close",
+    );
+    expect(closeButton).not.toBeNull();
+    fireEvent.click(closeButton!);
+    expect(screen.queryByRole("heading", { name: "Settings" })).toBeNull();
+  });
+
   it("shows the focused pane details in the bottom bar", () => {
     const { container } = render(<AppShellPreview />);
 

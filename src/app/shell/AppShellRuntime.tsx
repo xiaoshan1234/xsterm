@@ -249,6 +249,7 @@ export function AppShellRuntime() {
             isTextSenderOpen={shellUi.isTextSenderOpen}
             isInteractionBlocked={overlayController.error !== null}
             onSelectTool={shellUi.toggleTool}
+            onOpenSettings={() => overlayController.openDialog({ kind: "settings" })}
           />
         </TerminalViewportProvider>
       </RuntimeTerminalSurfacePortsProvider>

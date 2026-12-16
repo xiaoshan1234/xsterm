@@ -12,6 +12,7 @@ export type RuntimeDialog =
   | { kind: "edit-group"; groupId: number }
   | { kind: "rename-window"; configId: LaunchConfigId; defaultName: string }
   | { kind: "rename-workspace"; configId: LaunchConfigId; defaultName: string }
+  | { kind: "settings" }
   | null;
 
 export interface RuntimeConfirmState {

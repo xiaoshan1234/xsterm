@@ -7,7 +7,6 @@ import type {
   WindowManagerItemViewData,
   WorkspaceManagerItemViewData,
 } from "../../features/workspace";
-import { SettingsPanel } from "../../features/settings";
 import { TerminalManagerPanel } from "../../features/terminal";
 import { TmuxManagerPanel } from "../../features/tmux";
 import { WindowManagerPanel, WorkspaceManagerPanel } from "../../features/workspace";
@@ -130,8 +129,6 @@ export function RuntimeToolPanel({
           onDelete={onDeleteWorkspace}
         />
       );
-    case "settings":
-      return <SettingsPanel />;
     case "bookmarks":
       return (
         <BookmarksPanel

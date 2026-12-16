@@ -16,7 +16,7 @@ interface DialogProps {
   description?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
-  size?: "small" | "medium";
+  size?: "small" | "medium" | "large";
   tabs?: DialogTab[];
   initialTab?: string;
   onTabChange?: (id: string) => void;

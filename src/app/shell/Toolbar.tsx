@@ -13,6 +13,7 @@ import { type ToolId } from "./types";
 interface ToolbarProps {
   activeTool: ToolId | null;
   onSelectTool: (tool: ToolId) => void;
+  onOpenSettings: () => void;
   disabledTools?: readonly ToolId[];
   disabledToolReason?: Partial<Record<ToolId, string>>;
 }
@@ -30,6 +31,7 @@ const CONFIGURATION_TOOLS = [
 export function Toolbar({
   activeTool,
   onSelectTool,
+  onOpenSettings,
   disabledTools = [],
   disabledToolReason = {},
 }: ToolbarProps) {
@@ -51,15 +53,15 @@ export function Toolbar({
       </div>
       <div className="shell-toolbar-spacer" />
       <div className="shell-toolbar-group">
-        <ToolbarButton
-          id="settings"
-          label="Settings"
-          activeTool={activeTool}
-          onSelectTool={onSelectTool}
-          disabled={disabledTools.includes("settings")}
-          disabledReason={disabledToolReason.settings}
-          icon={<SettingsIcon size={18} />}
-        />
+        <button
+          type="button"
+          className="shell-toolbar-button"
+          title="Settings"
+          aria-label="Settings"
+          onClick={onOpenSettings}
+        >
+          <SettingsIcon size={18} />
+        </button>
       </div>
     </nav>
   );

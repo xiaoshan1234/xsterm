@@ -5,8 +5,7 @@ export type ToolId =
   | "tmux-manager"
   | "window-manager"
   | "workspace-manager"
-  | "bookmarks"
-  | "settings";
+  | "bookmarks";
 
 export const TOOL_ORDER: readonly ToolId[] = [
   "terminal-manager",
@@ -16,7 +15,6 @@ export const TOOL_ORDER: readonly ToolId[] = [
   "window-manager",
   "workspace-manager",
   "bookmarks",
-  "settings",
 ];
 
 export type PreviewDialogId =
@@ -36,5 +34,4 @@ export const TOOL_TITLES: Readonly<Record<ToolId, string>> = {
   "window-manager": "Window Manager",
   "workspace-manager": "Workspace Manager",
   bookmarks: "Bookmarks",
-  settings: "Settings",
 };

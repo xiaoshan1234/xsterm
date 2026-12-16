@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 describe("Toolbar", () => {
   it("places Find second in the toolbar", () => {
-    render(<Toolbar activeTool={null} onSelectTool={vi.fn()} />);
+    render(<Toolbar activeTool={null} onSelectTool={vi.fn()} onOpenSettings={vi.fn()} />);
 
     const labels = screen
       .getAllByRole("button")
@@ -23,6 +23,7 @@ describe("Toolbar", () => {
       <Toolbar
         activeTool={null}
         onSelectTool={onSelectTool}
+        onOpenSettings={vi.fn()}
         disabledTools={["find"]}
         disabledToolReason={{ find: "Find is unavailable in TUI mode" }}
       />,
@@ -32,6 +33,19 @@ describe("Toolbar", () => {
     expect((find as HTMLButtonElement).disabled).toBe(true);
     expect(find.getAttribute("title")).toBe("Find is unavailable in TUI mode");
     fireEvent.click(find);
+    expect(onSelectTool).not.toHaveBeenCalled();
+  });
+
+  it("opens Settings without selecting a sidebar tool", () => {
+    const onSelectTool = vi.fn();
+    const onOpenSettings = vi.fn();
+    render(
+      <Toolbar activeTool={null} onSelectTool={onSelectTool} onOpenSettings={onOpenSettings} />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
     expect(onSelectTool).not.toHaveBeenCalled();
   });
 });

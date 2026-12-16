@@ -1,5 +1,12 @@
 import { useMemo, useState } from "react";
 import { createTerminalId } from "../../models";
+import { ThemeProvider } from "../../shared/theme/ThemeContext";
+import {
+  getDefaultKeybindings,
+  SessionPreferencesProvider,
+  SettingsDialog,
+  type SessionPreferencesContextType,
+} from "../../features/settings";
 import { GlobalOverlayHost } from "./GlobalOverlayHost";
 import { GlobalTextSender } from "../../features/command-sender";
 import { MainAreaPreview } from "./MainAreaPreview";
@@ -52,6 +59,15 @@ const PREVIEW_RUNTIME_STATUS: ShellStatusViewData = {
   paneCount: 2,
 };
 
+const PREVIEW_SESSION_PREFERENCES: SessionPreferencesContextType = {
+  globalLocalEcho: false,
+  setGlobalLocalEcho: () => undefined,
+  keybindings: getDefaultKeybindings(),
+  updateKeybinding: () => undefined,
+  resetKeybinding: () => undefined,
+  resetAllKeybindings: () => undefined,
+};
+
 export function AppShellPreview() {
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
   const [activeWorkspace, setActiveWorkspace] = useState("Default");
@@ -60,6 +76,7 @@ export function AppShellPreview() {
   const [selectedTargetId, setSelectedTargetId] = useState(TEXT_SENDER_TARGETS[0].id);
   const [activeDialog, setActiveDialog] = useState<PreviewDialogId | null>(null);
   const [helpDialog, setHelpDialog] = useState<HelpDialogId | null>(null);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const toolPanelContent = useMemo(
     () =>
@@ -112,6 +129,13 @@ export function AppShellPreview() {
         <GlobalOverlayHost>
           <PreviewDialogs activeDialog={activeDialog} onClose={() => setActiveDialog(null)} />
           <HelpDialog activeDialog={helpDialog} onClose={() => setHelpDialog(null)} />
+          {isSettingsOpen && (
+            <ThemeProvider>
+              <SessionPreferencesProvider value={PREVIEW_SESSION_PREFERENCES}>
+                <SettingsDialog isOpen onClose={() => setIsSettingsOpen(false)} />
+              </SessionPreferencesProvider>
+            </ThemeProvider>
+          )}
         </GlobalOverlayHost>
       }
       runtimeStatus={PREVIEW_RUNTIME_STATUS}
@@ -122,6 +146,7 @@ export function AppShellPreview() {
       isTextSenderOpen={isTextSenderOpen}
       isInteractionBlocked={activeDialog === "error"}
       onSelectTool={(tool) => setActiveTool((currentTool) => (currentTool === tool ? null : tool))}
+      onOpenSettings={() => setIsSettingsOpen(true)}
     />
   );
 }

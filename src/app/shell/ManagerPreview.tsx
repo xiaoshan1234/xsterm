@@ -131,16 +131,6 @@ export function ManagerPreview({ activeTool, onOpenDialog }: ManagerPreviewProps
           <ManagerItem title="Project X" />
         </PreviewManagerFrame>
       );
-
-    case "settings":
-      return (
-        <div className="shell-manager-scroll">
-          <SettingsRow label="Theme" value="Dark" />
-          <SettingsRow label="Terminal font" value="Cascadia Mono" />
-          <SettingsRow label="Global local echo" value="Off" />
-          <SettingsRow label="Log level" value="Warn" />
-        </div>
-      );
   }
 }
 
@@ -192,15 +182,6 @@ function ManagerItem({ title, onEdit }: { title: string; onEdit?: () => void }) 
           Edit
         </button>
       )}
-    </div>
-  );
-}
-
-function SettingsRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="shell-settings-row">
-      <span>{label}</span>
-      <strong>{value}</strong>
     </div>
   );
 }
