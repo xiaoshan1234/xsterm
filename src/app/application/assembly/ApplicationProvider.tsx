@@ -1,6 +1,7 @@
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import type { TerminalId } from "../../../models";
 import { ApplicationBootstrapScreen } from "../../ApplicationBootstrapScreen";
+import { useCommandNotesPersistence } from "../../../features/command-notes";
 import { ApplicationRuntimeProviders } from "./ApplicationRuntimeProviders";
 import { usePaneIntentActions } from "./usePaneIntentActions";
 import { usePaneSessionIntentActions } from "./usePaneSessionIntentActions";
@@ -17,6 +18,22 @@ import type { SessionPreferencesContextType } from "./types";
 
 export function ApplicationProvider({ children }: { children: ReactNode }) {
   const state = useApplicationState();
+  const [commandNotesSaveError, setCommandNotesSaveError] = useState<{
+    operation: string;
+    message: string;
+  } | null>(null);
+  const reportCommandNotesSaveError = useCallback((operation: string, cause: unknown) => {
+    console.error(`Failed to ${operation}:`, cause);
+    setCommandNotesSaveError({
+      operation,
+      message: cause instanceof Error ? cause.message : String(cause),
+    });
+  }, []);
+  const commandNotesPersistence = useCommandNotesPersistence({
+    data: state.commandNotes.data,
+    setData: state.commandNotes.setData,
+    onSaveError: reportCommandNotesSaveError,
+  });
   const persistence = useTerminalPersistence({
     setSavedConfigs: state.launchConfig.setSavedConfigs,
     setGroups: state.launchConfig.setGroups,
@@ -43,18 +60,32 @@ export function ApplicationProvider({ children }: { children: ReactNode }) {
     actions,
     workspaceIntents: paneIntents,
   });
-  useTauriListeners(state, persistence.isLoaded);
+  const loadError = persistence.error ?? commandNotesPersistence.error;
+  const isLoaded = persistence.isLoaded && commandNotesPersistence.isLoaded;
+  useTauriListeners(state, isLoaded);
 
   const getTerminalSize = useCallback(
     (terminalId: TerminalId) => state.terminal.terminalSizesRef.current.get(terminalId),
     [state.terminal.terminalSizesRef],
   );
+  const terminalPersistenceSaveError = persistence.saveError;
+  const clearTerminalPersistenceSaveError = persistence.clearSaveError;
   const persistenceStatus = useMemo<ApplicationPersistenceStatus>(
     () => ({
-      saveError: persistence.saveError,
-      clearSaveError: persistence.clearSaveError,
+      saveError:
+        terminalPersistenceSaveError ??
+        (commandNotesSaveError
+          ? {
+              source: "command-notes",
+              ...commandNotesSaveError,
+            }
+          : null),
+      clearSaveError: () => {
+        clearTerminalPersistenceSaveError();
+        setCommandNotesSaveError(null);
+      },
     }),
-    [persistence.clearSaveError, persistence.saveError],
+    [clearTerminalPersistenceSaveError, commandNotesSaveError, terminalPersistenceSaveError],
   );
   const preferences = useMemo<SessionPreferencesContextType>(
     () => ({
@@ -83,12 +114,13 @@ export function ApplicationProvider({ children }: { children: ReactNode }) {
   const tmuxRuntime = useTmuxRuntimeValue({ state, actions });
   const workspaceLayout = useWorkspaceLayoutValue({ state, actions });
 
-  if (persistence.error || !persistence.isLoaded) {
-    return <ApplicationBootstrapScreen error={persistence.error ?? undefined} />;
+  if (loadError || !isLoaded) {
+    return <ApplicationBootstrapScreen error={loadError ?? undefined} />;
   }
 
   return (
     <ApplicationRuntimeProviders
+      commandNotes={state.commandNotes.value}
       persistenceStatus={persistenceStatus}
       preferences={preferences}
       savedLaunchConfigs={savedLaunchConfigs}

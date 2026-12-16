@@ -196,6 +196,14 @@ export const BookmarkIcon = icon(
   <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />,
 );
 
+export const NoteIcon = icon(
+  "0 0 24 24",
+  <>
+    <path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10l6-6V5a2 2 0 0 0-2-2z" />
+    <path d="M15 21v-6h6" />
+  </>,
+);
+
 export const SearchIcon = icon(
   "0 0 24 24",
   <>

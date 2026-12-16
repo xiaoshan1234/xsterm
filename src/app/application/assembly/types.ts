@@ -4,6 +4,7 @@ import type {
   SavedTerminalConfig,
   TerminalGroup,
 } from "../../../features/launch-config";
+import type { CommandNotesStateController } from "../../../features/command-notes";
 import type {
   SessionPreferencesContextType,
   TerminalPreferencesState,
@@ -25,6 +26,7 @@ export type {
 };
 
 export interface ApplicationState {
+  commandNotes: CommandNotesStateController;
   launchConfig: LaunchConfigState;
   terminal: TerminalState;
   tmux: TmuxRuntimeState;
@@ -44,7 +46,7 @@ export interface ApplicationPersistence {
 }
 
 export interface ApplicationPersistenceSaveError {
-  source: "launch-config" | "workspace" | "settings";
+  source: "command-notes" | "launch-config" | "workspace" | "settings";
   operation: string;
   message: string;
 }

@@ -50,11 +50,15 @@ export function useRuntimeShellUiState(paneTargetKeys: readonly string[]) {
   const toggleTextSender = useCallback(() => {
     setIsTextSenderOpen((current) => !current);
   }, []);
+  const openTextSender = useCallback(() => {
+    setIsTextSenderOpen(true);
+  }, []);
 
   return {
     activeTool,
     cycleTool,
     isTextSenderOpen,
+    openTextSender,
     selectedTargetKey,
     setSelectedTargetKey,
     toggleToolPanel,

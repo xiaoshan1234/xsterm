@@ -1,5 +1,6 @@
 import type { ToolId } from "./types";
 import type { TerminalId } from "../../models";
+import { CommandNotesPanel } from "../../features/command-notes";
 import type { TerminalManagerGroupViewData } from "../../features/terminal";
 import type { TmuxManagerGroupViewData } from "../../features/tmux";
 import type {
@@ -43,6 +44,7 @@ interface RuntimeToolPanelProps {
   onOpenWorkspace: (configId: LaunchConfigId, isLoaded: boolean) => void;
   onRenameWorkspace: (configId: LaunchConfigId) => void;
   onDeleteWorkspace: (configId: LaunchConfigId) => void;
+  onInsertCommandNote: (command: string) => void;
 }
 
 export function RuntimeToolPanel({
@@ -75,8 +77,11 @@ export function RuntimeToolPanel({
   onOpenWorkspace,
   onRenameWorkspace,
   onDeleteWorkspace,
+  onInsertCommandNote,
 }: RuntimeToolPanelProps) {
   switch (activeTool) {
+    case "command-notes":
+      return <CommandNotesPanel onInsert={onInsertCommandNote} />;
     case "find":
       return <FindPanel terminalId={activeTerminalId} />;
     case "terminal-manager":

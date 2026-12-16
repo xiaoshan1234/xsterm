@@ -1,6 +1,7 @@
 import {
   BookmarkIcon,
   ChatIcon,
+  NoteIcon,
   SessionIcon,
   SettingsIcon,
   SearchIcon,
@@ -19,6 +20,7 @@ interface ToolbarProps {
 const CONFIGURATION_TOOLS = [
   { id: "terminal-manager", label: "Terminal Manager", icon: ChatIcon },
   { id: "find", label: "Find in Terminal", icon: SearchIcon },
+  { id: "command-notes", label: "Command Notes", icon: NoteIcon },
   { id: "tmux-manager", label: "Tmux Manager", icon: SessionIcon },
   { id: "window-manager", label: "Window Manager", icon: WindowIcon },
   { id: "workspace-manager", label: "Workspace Manager", icon: WorkspaceIcon },

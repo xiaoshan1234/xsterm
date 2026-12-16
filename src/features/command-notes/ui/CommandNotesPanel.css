@@ -1,0 +1,223 @@
+.command-notes-panel {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.command-notes-composer,
+.command-notes-group-form {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--canvas-soft);
+}
+
+.command-notes-group-form {
+  border-top: 1px solid var(--hairline);
+  border-bottom: 0;
+}
+
+.command-notes-composer input,
+.command-notes-composer select,
+.command-notes-group-form input,
+.command-note-group-select {
+  min-width: 0;
+  height: 30px;
+  padding: 0 var(--space-xs);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  outline: none;
+  background: var(--surface-card);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.command-notes-composer input,
+.command-notes-group-form input {
+  width: 100%;
+}
+
+.command-notes-composer input:focus-visible,
+.command-notes-composer select:focus-visible,
+.command-notes-group-form input:focus-visible,
+.command-note-group-select:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.command-notes-composer input::placeholder,
+.command-notes-group-form input::placeholder {
+  color: var(--muted);
+}
+
+.command-notes-composer-row {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.command-notes-composer-row select {
+  flex: 1;
+}
+
+.command-notes-composer-row .btn,
+.command-notes-group-form .btn {
+  min-height: 30px;
+  padding: 0 var(--space-sm);
+  font-size: 12px;
+}
+
+.command-notes-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-xs);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+.command-notes-group + .command-notes-group {
+  margin-top: var(--space-xxs);
+}
+
+.command-notes-group-header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.command-notes-group-toggle {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 var(--space-xxs);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--body);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.command-notes-group-toggle:hover {
+  background: var(--bg-hover);
+}
+
+.command-notes-chevron {
+  display: inline-flex;
+  margin-right: 2px;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+
+.command-notes-chevron--open {
+  transform: rotate(90deg);
+}
+
+.command-notes-group-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-notes-count {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.command-notes-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: var(--space-xs);
+  padding: var(--space-xxs) 0 var(--space-xs) var(--space-xs);
+  border-left: 1px solid var(--hairline);
+}
+
+.command-notes-empty {
+  padding: var(--space-xs);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.command-note-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 24px;
+  align-items: stretch;
+  gap: 3px;
+}
+
+.command-note-insert {
+  min-width: 0;
+  padding: var(--space-xs);
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.command-note-insert:hover,
+.command-note-insert:focus-visible {
+  border-color: var(--hairline-strong);
+  outline: none;
+  background: var(--accent-soft);
+}
+
+.command-note-insert code {
+  display: block;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-note-group-select {
+  width: 74px;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.command-notes-icon-button {
+  display: inline-grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.command-notes-group-header .command-notes-icon-button {
+  height: 30px;
+}
+
+.command-notes-icon-button:hover {
+  background: var(--bg-hover);
+  color: var(--ink);
+}
+
+.command-notes-icon-button--danger:hover {
+  color: var(--error);
+}

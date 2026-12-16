@@ -60,4 +60,37 @@ describe("GlobalTextSender", () => {
     expect(screen.getByRole("spinbutton", { name: "Characters per second" })).toBeTruthy();
     expect(screen.getByText("chars/s")).toBeTruthy();
   });
+
+  it("inserts a command note at the active textarea cursor", () => {
+    const onInsertRequestHandled = vi.fn();
+    const { rerender } = render(
+      <GlobalTextSender
+        targets={TARGETS}
+        selectedTargetId="target-1"
+        onSelectTarget={vi.fn()}
+        onSend={async () => undefined}
+      />,
+    );
+
+    const input = screen.getByRole("textbox", {
+      name: "Sender input",
+    }) as HTMLTextAreaElement;
+    fireEvent.change(input, { target: { value: "git " } });
+    input.setSelectionRange(4, 4);
+
+    rerender(
+      <GlobalTextSender
+        targets={TARGETS}
+        selectedTargetId="target-1"
+        onSelectTarget={vi.fn()}
+        onSend={async () => undefined}
+        insertRequest={{ id: 1, text: "status" }}
+        onInsertRequestHandled={onInsertRequestHandled}
+      />,
+    );
+
+    expect(input.value).toBe("git status");
+    expect(input.selectionStart).toBe(10);
+    expect(onInsertRequestHandled).toHaveBeenCalledWith(1);
+  });
 });

@@ -9,6 +9,24 @@ interface ManagerPreviewProps {
 
 export function ManagerPreview({ activeTool, onOpenDialog }: ManagerPreviewProps) {
   switch (activeTool) {
+    case "command-notes":
+      return (
+        <PreviewManagerFrame
+          footer={
+            <button type="button" className="btn btn--secondary shell-manager-action">
+              <PlusIcon size={14} />
+              Add group
+            </button>
+          }
+        >
+          <ManagerGroup label="Default" isOpen>
+            <ManagerItem title="git status" />
+            <ManagerItem title="npm run build" />
+          </ManagerGroup>
+          <ManagerGroup label="Deploy" isOpen={false} />
+        </PreviewManagerFrame>
+      );
+
     case "terminal-manager":
       return (
         <PreviewManagerFrame

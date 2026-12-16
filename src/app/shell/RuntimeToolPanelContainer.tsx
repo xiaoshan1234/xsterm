@@ -13,6 +13,7 @@ interface RuntimeToolPanelContainerProps {
   onOpenDialog: (dialog: RuntimeDialog) => void;
   onRequestConfirm: (confirm: RuntimeConfirmState) => void;
   onError: (title: string, cause: unknown) => void;
+  onInsertCommandNote: (command: string) => void;
 }
 
 export function RuntimeToolPanelContainer({
@@ -21,6 +22,7 @@ export function RuntimeToolPanelContainer({
   onOpenDialog,
   onRequestConfirm,
   onError,
+  onInsertCommandNote,
 }: RuntimeToolPanelContainerProps) {
   const {
     launchConfig,
@@ -211,6 +213,7 @@ export function RuntimeToolPanelContainer({
           action: () => deleteSavedWorkspace(configId),
         })
       }
+      onInsertCommandNote={onInsertCommandNote}
     />
   );
 }

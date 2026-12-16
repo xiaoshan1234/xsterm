@@ -20,4 +20,4 @@ export {
   type TextSenderRunController,
   type TextSenderRunStatus,
 } from "./application/useTextSenderRun";
-export { GlobalTextSender } from "./ui/GlobalTextSender";
+export { GlobalTextSender, type TextSenderInsertRequest } from "./ui/GlobalTextSender";

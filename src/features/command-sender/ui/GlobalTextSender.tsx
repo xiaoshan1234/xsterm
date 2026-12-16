@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DEFAULT_SENDER_RATES,
   MAX_SENDER_RATE,
@@ -22,11 +22,18 @@ interface TextSenderTarget {
   isAvailable: boolean;
 }
 
+export interface TextSenderInsertRequest {
+  id: number;
+  text: string;
+}
+
 interface GlobalTextSenderProps {
   targets: readonly TextSenderTarget[];
   selectedTargetId: string;
   onSelectTarget: (targetId: string) => void;
   onSend: (text: string) => Promise<void>;
+  insertRequest?: TextSenderInsertRequest | null;
+  onInsertRequestHandled?: (requestId: number) => void;
 }
 
 export function GlobalTextSender({
@@ -34,6 +41,8 @@ export function GlobalTextSender({
   selectedTargetId,
   onSelectTarget,
   onSend,
+  insertRequest,
+  onInsertRequestHandled,
 }: GlobalTextSenderProps) {
   const [tabs, setTabs] = useState<TextSenderTab[]>(() => [createTextSenderTab(1)]);
   const [activeTabId, setActiveTabId] = useState("sender-tab-1");
@@ -41,7 +50,11 @@ export function GlobalTextSender({
   const [rates, setRates] = useState<Record<TextSenderMode, number>>(DEFAULT_SENDER_RATES);
   const [runningTab, setRunningTab] = useState<{ id: string; title: string } | null>(null);
   const nextTabNumberRef = useRef(2);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const lastInsertRequestIdRef = useRef<number | null>(null);
+  const pendingCaretRef = useRef<number | null>(null);
   const run = useTextSenderRun(onSend);
+  const resetTextSenderFeedback = run.resetFeedback;
   const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0];
   const selectedTarget = targets.find((target) => target.id === selectedTargetId);
   const chunks = useMemo(() => splitTextForSender(activeTab.text, mode), [activeTab.text, mode]);
@@ -50,6 +63,43 @@ export function GlobalTextSender({
   const unitLabel = getSenderUnitLabel(mode, isRunning ? run.totalUnits : chunks.length);
   const rateLabel = mode === "line" ? "lines/s" : "chars/s";
   const progressValue = run.totalUnits > 0 ? Math.round((run.sentUnits / run.totalUnits) * 100) : 0;
+
+  useEffect(() => {
+    if (!insertRequest || lastInsertRequestIdRef.current === insertRequest.id) return;
+    lastInsertRequestIdRef.current = insertRequest.id;
+
+    const textarea = textareaRef.current;
+    const selectionStart = textarea?.selectionStart ?? activeTab.text.length;
+    const selectionEnd = textarea?.selectionEnd ?? activeTab.text.length;
+    pendingCaretRef.current = selectionStart + insertRequest.text.length;
+    setTabs((currentTabs) =>
+      currentTabs.map((tab) => {
+        if (tab.id !== activeTab.id) return tab;
+        return {
+          ...tab,
+          text: `${tab.text.slice(0, selectionStart)}${insertRequest.text}${tab.text.slice(
+            selectionEnd,
+          )}`,
+        };
+      }),
+    );
+    resetTextSenderFeedback();
+    onInsertRequestHandled?.(insertRequest.id);
+  }, [
+    activeTab.id,
+    activeTab.text,
+    insertRequest,
+    onInsertRequestHandled,
+    resetTextSenderFeedback,
+  ]);
+
+  useEffect(() => {
+    const caretPosition = pendingCaretRef.current;
+    if (caretPosition === null || !textareaRef.current) return;
+    textareaRef.current.focus();
+    textareaRef.current.setSelectionRange(caretPosition, caretPosition);
+    pendingCaretRef.current = null;
+  }, [activeTab.text]);
 
   const handleAddTab = () => {
     if (isRunning) return;
@@ -271,6 +321,7 @@ export function GlobalTextSender({
         aria-labelledby={`shell-sender-tab-${activeTab.id}`}
       >
         <textarea
+          ref={textareaRef}
           aria-label="Sender input"
           value={activeTab.text}
           onChange={(event) => handleTextChange(event.target.value)}

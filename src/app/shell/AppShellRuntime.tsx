@@ -3,7 +3,7 @@ import { DEFAULT_GROUP_ID } from "../../features/launch-config";
 import { AppShell, type AppShellProps } from "./AppShell";
 import { useTerminalRuntime } from "../../features/terminal";
 import { TerminalViewportProvider, useTerminalViewport } from "../../features/terminal-surface";
-import { GlobalTextSender } from "../../features/command-sender";
+import { GlobalTextSender, type TextSenderInsertRequest } from "../../features/command-sender";
 import { TOOL_TITLES } from "./types";
 import { RuntimeOverlays } from "./RuntimeOverlays";
 import { useKeybindingDispatcher } from "../application/keybindings";
@@ -126,6 +126,26 @@ export function AppShellRuntime() {
     [paneTargetOptions],
   );
   const shellUi = useRuntimeShellUiState(paneTargetKeys);
+  const { openTextSender } = shellUi;
+  const [textSenderInsertRequest, setTextSenderInsertRequest] =
+    useState<TextSenderInsertRequest | null>(null);
+  const nextTextSenderInsertRequestIdRef = useRef(0);
+  const insertCommandNote = useCallback(
+    (command: string) => {
+      nextTextSenderInsertRequestIdRef.current += 1;
+      setTextSenderInsertRequest({
+        id: nextTextSenderInsertRequestIdRef.current,
+        text: command,
+      });
+      openTextSender();
+    },
+    [openTextSender],
+  );
+  const clearTextSenderInsertRequest = useCallback((requestId: number) => {
+    setTextSenderInsertRequest((currentRequest) =>
+      currentRequest?.id === requestId ? null : currentRequest,
+    );
+  }, []);
   const overlayController = useRuntimeOverlayController({
     saveError,
     clearSaveError,
@@ -166,6 +186,7 @@ export function AppShellRuntime() {
       onOpenDialog={overlayController.openDialog}
       onRequestConfirm={overlayController.requestConfirm}
       onError={overlayController.showError}
+      onInsertCommandNote={insertCommandNote}
     />
   );
 
@@ -219,6 +240,8 @@ export function AppShellRuntime() {
                 selectedTargetId={shellUi.selectedTargetKey}
                 onSelectTarget={shellUi.setSelectedTargetKey}
                 onSend={sendTextToTarget}
+                insertRequest={textSenderInsertRequest}
+                onInsertRequestHandled={clearTextSenderInsertRequest}
               />
             }
             overlay={overlays}

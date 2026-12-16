@@ -61,6 +61,8 @@ export function useRuntimeOverlayController({
 
 function persistenceErrorTitle(source: ApplicationPersistenceSaveError["source"]): string {
   switch (source) {
+    case "command-notes":
+      return "Unable to save command notes";
     case "launch-config":
       return "Unable to save terminal configuration";
     case "workspace":
