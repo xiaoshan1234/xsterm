@@ -28,6 +28,8 @@ export interface AppShellProps {
   isTextSenderOpen: boolean;
   isInteractionBlocked?: boolean;
   onSelectTool: (tool: ToolId) => void;
+  disabledTools?: readonly ToolId[];
+  disabledToolReason?: Partial<Record<ToolId, string>>;
 }
 
 export function AppShell({
@@ -46,6 +48,8 @@ export function AppShell({
   isTextSenderOpen,
   isInteractionBlocked = false,
   onSelectTool,
+  disabledTools,
+  disabledToolReason,
 }: AppShellProps) {
   const { width: toolPanelWidth, startResize, nudgeWidth } = useToolPanelWidth();
   const {
@@ -63,7 +67,12 @@ export function AppShell({
         {navBar}
         <div className="shell-body">
           <aside className="shell-left-sidebar">
-            <Toolbar activeTool={activeTool} onSelectTool={onSelectTool} />
+            <Toolbar
+              activeTool={activeTool}
+              onSelectTool={onSelectTool}
+              disabledTools={disabledTools}
+              disabledToolReason={disabledToolReason}
+            />
             {activeTool && (
               <ToolPanel
                 title={toolTitle}

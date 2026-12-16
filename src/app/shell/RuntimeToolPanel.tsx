@@ -11,6 +11,7 @@ import { TerminalManagerPanel } from "../../features/terminal";
 import { TmuxManagerPanel } from "../../features/tmux";
 import { WindowManagerPanel, WorkspaceManagerPanel } from "../../features/workspace";
 import { BookmarksPanel, type BookmarkItemViewData } from "./BookmarksPanel";
+import { FindPanel } from "./FindPanel";
 
 interface RuntimeToolPanelProps {
   activeTool: ToolId | null;
@@ -76,6 +77,8 @@ export function RuntimeToolPanel({
   onDeleteWorkspace,
 }: RuntimeToolPanelProps) {
   switch (activeTool) {
+    case "find":
+      return <FindPanel terminalId={activeTerminalId} />;
     case "terminal-manager":
       return (
         <TerminalManagerPanel

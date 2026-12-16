@@ -78,6 +78,13 @@
   background: var(--bg-hover);
 }
 
+.shell-toolbar-button:disabled {
+  color: var(--muted-soft);
+  background: transparent;
+  border-color: transparent;
+  cursor: default;
+}
+
 .shell-toolbar-button--active {
   color: var(--ink);
   background: var(--accent-soft);

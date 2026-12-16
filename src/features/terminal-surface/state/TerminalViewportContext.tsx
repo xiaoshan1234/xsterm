@@ -1,10 +1,21 @@
-import { createContext, useCallback, useContext, useMemo, useRef, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { TerminalId } from "../../../models";
+import type { TerminalSearchResult } from "../ui/terminalSearch";
 
 export interface TerminalViewportController {
   getTopLine: () => number;
   scrollToLine: (line: number) => void;
   scrollToBookmark: (target: { line: number; text: string }) => void;
+  search: (query: string, direction: 1 | -1 | 0) => TerminalSearchResult;
+  clearSearch: () => void;
 }
 
 interface TerminalViewportContextValue {
@@ -12,18 +23,32 @@ interface TerminalViewportContextValue {
   getTopLine: (terminalId: TerminalId) => number | undefined;
   scrollToLine: (terminalId: TerminalId, line: number) => void;
   scrollToBookmark: (terminalId: TerminalId, target: { line: number; text: string }) => void;
+  search: (
+    terminalId: TerminalId,
+    query: string,
+    direction: 1 | -1 | 0,
+  ) => TerminalSearchResult | undefined;
+  clearSearch: (terminalId: TerminalId) => void;
+  reportAlternateScreen: (terminalId: TerminalId, isAlternate: boolean) => void;
+  isAlternateScreen: (terminalId: TerminalId) => boolean;
+  alternateScreenRevision: number;
 }
 
 const TerminalViewportContext = createContext<TerminalViewportContextValue | null>(null);
 
 export function TerminalViewportProvider({ children }: { children: ReactNode }) {
   const controllersRef = useRef(new Map<TerminalId, TerminalViewportController>());
+  const alternateScreenIdsRef = useRef(new Set<TerminalId>());
+  const [alternateScreenRevision, setAlternateScreenRevision] = useState(0);
 
   const register = useCallback((terminalId: TerminalId, controller: TerminalViewportController) => {
     controllersRef.current.set(terminalId, controller);
     return () => {
       if (controllersRef.current.get(terminalId) === controller) {
         controllersRef.current.delete(terminalId);
+        if (alternateScreenIdsRef.current.delete(terminalId)) {
+          setAlternateScreenRevision((revision) => revision + 1);
+        }
       }
     };
   }, []);
@@ -43,9 +68,52 @@ export function TerminalViewportProvider({ children }: { children: ReactNode }) 
     [],
   );
 
+  const search = useCallback((terminalId: TerminalId, query: string, direction: 1 | -1 | 0) => {
+    return controllersRef.current.get(terminalId)?.search(query, direction);
+  }, []);
+
+  const clearSearch = useCallback((terminalId: TerminalId) => {
+    controllersRef.current.get(terminalId)?.clearSearch();
+  }, []);
+
+  const reportAlternateScreen = useCallback((terminalId: TerminalId, isAlternate: boolean) => {
+    const contains = alternateScreenIdsRef.current.has(terminalId);
+    if (contains === isAlternate) return;
+    if (isAlternate) {
+      alternateScreenIdsRef.current.add(terminalId);
+    } else {
+      alternateScreenIdsRef.current.delete(terminalId);
+    }
+    setAlternateScreenRevision((revision) => revision + 1);
+  }, []);
+
+  const isAlternateScreen = useCallback((terminalId: TerminalId) => {
+    return alternateScreenIdsRef.current.has(terminalId);
+  }, []);
+
   const value = useMemo(
-    () => ({ register, getTopLine, scrollToLine, scrollToBookmark }),
-    [getTopLine, register, scrollToBookmark, scrollToLine],
+    () => ({
+      register,
+      getTopLine,
+      scrollToLine,
+      scrollToBookmark,
+      search,
+      clearSearch,
+      reportAlternateScreen,
+      isAlternateScreen,
+      alternateScreenRevision,
+    }),
+    [
+      alternateScreenRevision,
+      clearSearch,
+      getTopLine,
+      isAlternateScreen,
+      register,
+      reportAlternateScreen,
+      scrollToBookmark,
+      scrollToLine,
+      search,
+    ],
   );
 
   return (

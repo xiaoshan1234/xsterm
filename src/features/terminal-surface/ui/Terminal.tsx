@@ -20,6 +20,7 @@ import { usePasteBatcher } from "./usePasteBatcher";
 import { filterTerminalInput } from "./terminalInput";
 import { countLines } from "./textTransform";
 import { refreshTui } from "./refreshTui";
+import { collectTerminalSearchMatches, type TerminalSearchResult } from "./terminalSearch";
 import { PasteConfirmDialog } from "./PasteConfirmDialog";
 import { useTerminalSurfacePorts } from "../state/TerminalSurfacePortsContext";
 import { useTerminalViewport } from "../state/TerminalViewportContext";
@@ -127,7 +128,68 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
     clearBookmarks: clearBookmarksSession,
   } = surfacePorts.session;
   const { clipboard } = surfacePorts;
-  const viewport = useTerminalViewport();
+  const { register: registerViewport, reportAlternateScreen } = useTerminalViewport();
+  const searchStateRef = useRef<{
+    query: string;
+    activeIndex: number;
+    matches: ReturnType<typeof collectTerminalSearchMatches>;
+  } | null>(null);
+  const suppressSearchSelectionCopyRef = useRef(false);
+
+  useEffect(() => {
+    reportAlternateScreen(terminalId, isAlternateBufferActive);
+  }, [isAlternateBufferActive, reportAlternateScreen, terminalId]);
+
+  const clearSearch = useCallback(() => {
+    searchStateRef.current = null;
+    const term = termRef.current;
+    if (!term) return;
+    suppressSearchSelectionCopyRef.current = true;
+    term.clearSelection();
+    queueMicrotask(() => {
+      suppressSearchSelectionCopyRef.current = false;
+    });
+  }, [termRef]);
+
+  const search = useCallback(
+    (query: string, direction: 1 | -1 | 0): TerminalSearchResult => {
+      const term = termRef.current;
+      if (!term || !query || term.buffer.active.type === "alternate") {
+        clearSearch();
+        return { activeIndex: -1, total: 0 };
+      }
+
+      const previous = searchStateRef.current;
+      const matches = collectTerminalSearchMatches(term, query);
+      if (matches.length === 0) {
+        searchStateRef.current = { query, activeIndex: -1, matches };
+        term.clearSelection();
+        return { activeIndex: -1, total: 0 };
+      }
+
+      let activeIndex: number;
+      if (previous?.query === query && previous.activeIndex >= 0 && direction !== 0) {
+        activeIndex = (previous.activeIndex + direction + matches.length) % matches.length;
+      } else {
+        const topLine = term.buffer.active.viewportY;
+        const nextMatch = matches.findIndex((match) => match.line >= topLine);
+        activeIndex = nextMatch >= 0 ? nextMatch : direction < 0 ? matches.length - 1 : 0;
+      }
+
+      const match = matches[activeIndex];
+      searchStateRef.current = { query, activeIndex, matches };
+      suppressSearchSelectionCopyRef.current = true;
+      term.scrollToLine(match.line);
+      term.select(match.column, match.line, match.length);
+      queueMicrotask(() => {
+        suppressSearchSelectionCopyRef.current = false;
+      });
+
+      return { activeIndex, total: matches.length };
+    },
+    [clearSearch, termRef],
+  );
+
   const localEchoEnabled = getEffectiveLocalEcho(terminalId);
   const handleGutterLineClick = useCallback(
     (line: number) => {
@@ -208,12 +270,14 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
   useEffect(() => {
     const term = termRef.current;
     if (!term) return;
-    return viewport.register(terminalId, {
+    return registerViewport(terminalId, {
       getTopLine: () => term.buffer.active.viewportY,
       scrollToLine: (line) => term.scrollToLine(line),
       scrollToBookmark: (target) => scrollToBookmarkLine(term, target),
+      search,
+      clearSearch,
     });
-  }, [terminalId, termRef, viewport]);
+  }, [clearSearch, registerViewport, search, terminalId, termRef]);
 
   // Perf 010: paste chunking + confirmation. The batcher owns rAF pacing so
   // a single paste doesn't hold the TerminalManager mutex across one giant
@@ -424,6 +488,7 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
     });
 
     const selectionDisposer = xterm.onSelectionChange(() => {
+      if (suppressSearchSelectionCopyRef.current) return;
       const selection = xterm.getSelection();
       if (selection && selection.length > 0) {
         clipboard.writeText(selection).catch((err) => {

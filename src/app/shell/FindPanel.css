@@ -1,0 +1,139 @@
+.find-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-base);
+  height: 100%;
+  padding: var(--space-base);
+  overflow-y: auto;
+}
+
+.find-panel__intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxs);
+}
+
+.find-panel__eyebrow {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.find-panel__intro p {
+  color: var(--body);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.find-panel__search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 38px;
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  color: var(--muted);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.find-panel__search:focus-within {
+  border-color: var(--accent);
+  background: var(--surface-card);
+}
+
+.find-panel__search--disabled {
+  opacity: 0.6;
+}
+
+.find-panel__search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.find-panel__search input::placeholder {
+  color: var(--muted);
+}
+
+.find-panel__search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.find-panel__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.find-panel__clear:hover {
+  background: var(--bg-hover);
+  color: var(--ink);
+}
+
+.find-panel__navigation {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-xs);
+}
+
+.find-panel__nav-button {
+  min-height: 34px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.find-panel__nav-button:disabled {
+  color: var(--muted-soft);
+  cursor: default;
+}
+
+.find-panel__status {
+  min-height: 18px;
+  color: var(--ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.find-panel__status--muted {
+  color: var(--muted);
+}
+
+.find-panel__hint {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--hairline);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.find-panel__hint kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-xs);
+  background: var(--surface-card);
+  color: var(--body);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}

@@ -28,6 +28,8 @@ function RuntimeAppShell(props: RuntimeAppShellProps) {
   const { terminals } = useTerminalRuntime();
   const viewport = useTerminalViewport();
   const { runtimeStatus } = props;
+  const isTuiMode = runtimeStatus !== null && viewport.isAlternateScreen(runtimeStatus.terminalId);
+  const isFindDisabled = runtimeStatus === null || isTuiMode;
   const [currentBookmarkIndex, setCurrentBookmarkIndex] = useState(0);
 
   const sortedBookmarks = useMemo(() => {
@@ -91,6 +93,17 @@ function RuntimeAppShell(props: RuntimeAppShellProps) {
     <BookmarkNavigationProvider value={{ currentLine, jumpTo: jumpToBookmark }}>
       <AppShell
         {...props}
+        disabledTools={isFindDisabled ? ["find"] : []}
+        disabledToolReason={
+          isFindDisabled
+            ? {
+                find:
+                  runtimeStatus === null
+                    ? "Find requires an active terminal"
+                    : "Find is unavailable in TUI mode",
+              }
+            : undefined
+        }
         bookmarkCount={sortedBookmarks.length}
         bookmarkIndex={Math.min(currentBookmarkIndex, sortedBookmarks.length)}
         onPrevBookmark={onPrevBookmark}
