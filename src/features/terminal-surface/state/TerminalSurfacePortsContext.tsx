@@ -29,6 +29,14 @@ export interface TerminalSurfacePorts {
     ) => Promise<() => void>;
     writeBytes: (terminalId: TerminalId, data: Uint8Array) => Promise<void>;
   };
+  vt?: {
+    subscribeDisplay: (
+      terminalId: TerminalId,
+      onFrame: (frame: ArrayBuffer) => void,
+    ) => Promise<() => void>;
+    scroll: (terminalId: TerminalId, delta: number) => Promise<void>;
+    refresh: (terminalId: TerminalId) => Promise<void>;
+  };
   clipboard: {
     readImages: (event: ClipboardEvent) => Promise<File[]>;
     readText: () => Promise<string>;

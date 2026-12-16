@@ -89,7 +89,9 @@ pub fn run() {
             // --- raw output router + event emitter backend ---
             use connect::event_emitter::TauriEventEmitter;
             use connect::output::OutputRouter;
+            use connect::vt::TerminalVtRegistry;
             app.manage(Arc::new(OutputRouter::default()));
+            app.manage(Arc::new(TerminalVtRegistry::default()));
             app.manage(Arc::new(TauriEventEmitter::new(app.handle().clone())));
 
             #[cfg(target_os = "windows")]

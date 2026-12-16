@@ -3,6 +3,7 @@
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::connect::output::OutputRouter;
+use crate::connect::vt::TerminalVtRegistry;
 use crate::shared::error::StringError;
 
 use std::sync::Arc;
@@ -38,6 +39,13 @@ impl EventEmitter for TauriEventEmitter {
     }
 
     fn emit_bytes(&self, terminal_id: u32, bytes: Vec<u8>) -> Result<(), String> {
+        let vt_registry = self.app.state::<Arc<TerminalVtRegistry>>();
+        if let Err(error) = vt_registry.feed(terminal_id, &bytes) {
+            tracing::warn!(terminal_id, %error, "failed to update Rust VT terminal");
+        }
+        if vt_registry.is_display_owner(terminal_id) {
+            return Ok(());
+        }
         self.app
             .state::<Arc<OutputRouter>>()
             .send(terminal_id, bytes)

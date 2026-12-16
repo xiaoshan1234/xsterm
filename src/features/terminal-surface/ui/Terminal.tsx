@@ -22,6 +22,7 @@ import { countLines } from "./textTransform";
 import { refreshTui } from "./refreshTui";
 import { collectTerminalSearchMatches, type TerminalSearchResult } from "./terminalSearch";
 import { PasteConfirmDialog } from "./PasteConfirmDialog";
+import RustVtTerminal from "./RustVtTerminal";
 import { useTerminalSurfacePorts } from "../state/TerminalSurfacePortsContext";
 import { useTerminalViewport } from "../state/TerminalViewportContext";
 import { chordFromKeyboardEvent } from "../../../shared/keyboard";
@@ -33,7 +34,7 @@ import "./Terminal.css";
 // - kind: terminal type, "local" for local shell, "ssh" for remote connection
 // - isActive: whether the current pane is active, determines focus/blur
 // - onFocus: triggered when clicked, notifies parent to switch active pane
-interface TerminalProps {
+export interface TerminalProps {
   terminalId: TerminalId;
   // tmux control-mode terminals use the same write/resize/close IPC
   // surface as local; the `kind` prop is informational (e.g. for
@@ -64,7 +65,7 @@ const DEFAULT_XTERM_OPTIONS = {
   scrollback: 20000,
 };
 
-const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
+const XtermTerminal = forwardRef<TerminalRef, TerminalProps>(function XtermTerminal(
   {
     terminalId,
     kind,
@@ -602,6 +603,27 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
         onCancel={handlePasteCancel}
       />
     </div>
+  );
+});
+
+function isRustVtRendererEnabled(): boolean {
+  let configuredMode: string | null = null;
+  try {
+    configuredMode = window.localStorage.getItem("xsterm.terminalRenderer");
+  } catch {
+    // Storage can be unavailable during restricted browser startup.
+  }
+  const mode = configuredMode ?? import.meta.env.VITE_TERMINAL_RENDERER ?? null;
+  if (mode === "xterm") return false;
+  if (mode === "rust-vt") return true;
+  return import.meta.env.DEV && import.meta.env.MODE !== "test";
+}
+
+const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(props, ref) {
+  return isRustVtRendererEnabled() ? (
+    <RustVtTerminal ref={ref} {...props} />
+  ) : (
+    <XtermTerminal ref={ref} {...props} />
   );
 });
 

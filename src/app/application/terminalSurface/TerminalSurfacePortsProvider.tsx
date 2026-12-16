@@ -10,6 +10,7 @@ import {
   TerminalSurfacePortsProvider,
   type TerminalSurfacePorts,
   type TerminalKeyActionId,
+  vtDisplayActions,
 } from "../../../features/terminal-surface";
 import { findMatchingKeybinding, useSessionPreferences } from "../../../features/settings";
 import type { KeyChord } from "../../../shared/keyboard";
@@ -61,6 +62,7 @@ export function RuntimeTerminalSurfacePortsProvider({ children }: { children: Re
         subscribeOutput: terminalStreamActions.subscribeOutput,
         writeBytes: terminalStreamActions.writeBytes,
       },
+      vt: vtDisplayActions,
       clipboard: terminalClipboard,
       tmux: {
         capturePane: tmuxControllerActions.capturePane,
