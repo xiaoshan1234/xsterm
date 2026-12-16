@@ -9,6 +9,7 @@ import {
   type CompositionEvent as ReactCompositionEvent,
   type FormEvent as ReactFormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type WheelEvent as ReactWheelEvent,
 } from "react";
 import { useTheme } from "../../../shared/theme/ThemeContext";
@@ -30,6 +31,13 @@ import {
   VT_MODE_BRACKETED_PASTE,
   type VtDisplayFrame,
 } from "../application/vtDisplayFrame";
+import {
+  extractTerminalSelectionText,
+  isTerminalCellSelected,
+  normalizeTerminalSelection,
+  type TerminalSelection,
+  type TerminalSelectionPoint,
+} from "../application/terminalSelection";
 import { useTerminalSurfacePorts } from "../state/TerminalSurfacePortsContext";
 import { countLines } from "./textTransform";
 import { usePasteBatcher } from "./usePasteBatcher";
@@ -230,6 +238,10 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
   const animationFrameRef = useRef<number | null>(null);
   const resizeTimerRef = useRef<number | null>(null);
   const lastRequestedGridRef = useRef<string>("");
+  const selectionRef = useRef<TerminalSelection | null>(null);
+  const isSelectingRef = useRef(false);
+  const selectionMovedRef = useRef(false);
+  const selectionPointerIdRef = useRef<number | null>(null);
   const isComposingRef = useRef(false);
   const isReconnectingRef = useRef(false);
   const themeRef = useRef(currentTheme);
@@ -306,6 +318,34 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       }
     }
 
+    const normalizedSelection = selectionRef.current
+      ? normalizeTerminalSelection(selectionRef.current, frame)
+      : null;
+    if (normalizedSelection) {
+      context.fillStyle = theme.cursor;
+      context.globalAlpha = 0.28;
+      for (let row = normalizedSelection.start.row; row <= normalizedSelection.end.row; row += 1) {
+        for (let column = 0; column < frame.columns; column += 1) {
+          const cell = frame.cells[row * frame.columns + column];
+          if (
+            !cell ||
+            (cell.flags & VT_CELL_WIDE_CHAR_SPACER) !== 0 ||
+            !isTerminalCellSelected(row, column, normalizedSelection, frame.columns)
+          ) {
+            continue;
+          }
+          const span = (cell.flags & VT_CELL_WIDE_CHAR) !== 0 ? 2 : 1;
+          context.fillRect(
+            column * layout.cellWidth,
+            row * layout.cellHeight,
+            layout.cellWidth * span,
+            layout.cellHeight,
+          );
+        }
+      }
+      context.globalAlpha = 1;
+    }
+
     if (
       frame.cursorVisible &&
       frame.cursorRow < frame.rows &&
@@ -361,6 +401,31 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     [isConnected, kind, surfacePorts.session, surfacePorts.stream, terminalId],
   );
 
+  const copyCurrentSelection = useCallback(async (): Promise<boolean> => {
+    const frame = frameRef.current;
+    const selection = selectionRef.current;
+    if (!frame || !selection) return false;
+    const text = extractTerminalSelectionText(frame, selection);
+    if (!text) return false;
+    try {
+      await surfacePorts.clipboard.writeText(text);
+      return true;
+    } catch (error) {
+      logger.error("rust-vt", "copySelection", error);
+      return false;
+    }
+  }, [surfacePorts.clipboard]);
+
+  const selectAll = useCallback(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    selectionRef.current = {
+      anchor: { row: 0, column: 0 },
+      focus: { row: frame.rows - 1, column: frame.columns - 1 },
+    };
+    scheduleDraw();
+  }, [scheduleDraw]);
+
   const requestPaste = useCallback(
     (text: string) => {
       if (!text || !isConnected) return;
@@ -387,15 +452,17 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
   useImperativeHandle(
     ref,
     () => ({
-      selectAll: () => undefined,
-      copySelection: async () => undefined,
+      selectAll,
+      copySelection: async () => {
+        await copyCurrentSelection();
+      },
       clear: () => undefined,
       pasteFromClipboard,
       refreshTui: async () => {
         await surfacePorts.vt?.refresh(terminalId);
       },
     }),
-    [pasteFromClipboard, surfacePorts.vt, terminalId],
+    [copyCurrentSelection, pasteFromClipboard, selectAll, surfacePorts.vt, terminalId],
   );
 
   useEffect(() => {
@@ -412,6 +479,9 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
           if (frame.revision <= lastRevisionRef.current) return;
           lastRevisionRef.current = frame.revision;
           frameRef.current = frame;
+          if (!isSelectingRef.current && selectionRef.current) {
+            selectionRef.current = null;
+          }
           scheduleDraw();
         } catch (error) {
           logger.error("rust-vt", "decodeDisplayFrame", error);
@@ -436,6 +506,10 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     frameRef.current = null;
     lastRevisionRef.current = -1;
     lastRequestedGridRef.current = "";
+    selectionRef.current = null;
+    isSelectingRef.current = false;
+    selectionMovedRef.current = false;
+    selectionPointerIdRef.current = null;
     isReconnectingRef.current = false;
   }, [terminalId]);
 
@@ -517,6 +591,12 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       const chord = chordFromKeyboardEvent(event.nativeEvent);
       if (surfacePorts.keyboard.shouldBlockAppChord(chord)) return;
 
+      if (event.shiftKey && event.key === "Insert" && !event.ctrlKey && !event.altKey) {
+        event.preventDefault();
+        void pasteFromClipboard();
+        return;
+      }
+
       const action = surfacePorts.keyboard.resolveTerminalAction(chord);
       if (action === "terminal.paste") {
         event.preventDefault();
@@ -525,6 +605,12 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       }
       if (action === "terminal.copy") {
         event.preventDefault();
+        void copyCurrentSelection();
+        return;
+      }
+      if (action === "terminal.selectAll") {
+        event.preventDefault();
+        selectAll();
         return;
       }
       if (action) {
@@ -537,7 +623,7 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       event.preventDefault();
       writeInput(data);
     },
-    [pasteFromClipboard, surfacePorts.keyboard, writeInput],
+    [copyCurrentSelection, pasteFromClipboard, selectAll, surfacePorts.keyboard, writeInput],
   );
 
   const handleInput = useCallback(
@@ -587,6 +673,99 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     [properties.mouseWheelScrollLines, surfacePorts.vt, terminalId],
   );
 
+  const getSelectionPoint = useCallback(
+    (clientX: number, clientY: number): TerminalSelectionPoint | null => {
+      const frame = frameRef.current;
+      const viewport = viewportRef.current;
+      const context = canvasRef.current?.getContext("2d") ?? null;
+      if (!frame || !viewport) return null;
+      const rect = viewport.getBoundingClientRect();
+      const layout = calculateCellLayout(context, propertiesRef.current);
+      const column = Math.min(
+        frame.columns - 1,
+        Math.max(0, Math.floor((clientX - rect.left) / layout.cellWidth)),
+      );
+      const row = Math.min(
+        frame.rows - 1,
+        Math.max(0, Math.floor((clientY - rect.top) / layout.cellHeight)),
+      );
+      return { row, column };
+    },
+    [],
+  );
+
+  const handlePointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (event.button !== 0) return;
+      const point = getSelectionPoint(event.clientX, event.clientY);
+      if (!point) return;
+      selectionRef.current = { anchor: point, focus: point };
+      isSelectingRef.current = true;
+      selectionMovedRef.current = false;
+      selectionPointerIdRef.current = event.pointerId;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      scheduleDraw();
+    },
+    [getSelectionPoint, scheduleDraw],
+  );
+
+  const handlePointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      const selection = selectionRef.current;
+      if (
+        !isSelectingRef.current ||
+        !selection ||
+        selectionPointerIdRef.current !== event.pointerId
+      ) {
+        return;
+      }
+      const point = getSelectionPoint(event.clientX, event.clientY);
+      if (!point) return;
+      if (point.row !== selection.focus.row || point.column !== selection.focus.column) {
+        selectionMovedRef.current = true;
+      }
+      selectionRef.current = { anchor: selection.anchor, focus: point };
+      scheduleDraw();
+    },
+    [getSelectionPoint, scheduleDraw],
+  );
+
+  const finishPointerSelection = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (!isSelectingRef.current || selectionPointerIdRef.current !== event.pointerId) {
+        return;
+      }
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+      isSelectingRef.current = false;
+      selectionPointerIdRef.current = null;
+      if (selectionMovedRef.current) {
+        void copyCurrentSelection();
+      } else {
+        selectionRef.current = null;
+      }
+      selectionMovedRef.current = false;
+      scheduleDraw();
+    },
+    [copyCurrentSelection, scheduleDraw],
+  );
+
+  const cancelPointerSelection = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (selectionPointerIdRef.current !== event.pointerId) return;
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+      selectionRef.current = null;
+      isSelectingRef.current = false;
+      selectionMovedRef.current = false;
+      selectionPointerIdRef.current = null;
+      scheduleDraw();
+    },
+    [scheduleDraw],
+  );
+
   const handleConfirmPaste = useCallback(
     (text: string) => {
       setPendingPasteText(null);
@@ -611,6 +790,10 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
         onFocus?.();
         inputRef.current?.focus();
       }}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={finishPointerSelection}
+      onPointerCancel={cancelPointerSelection}
       onWheel={handleWheel}
     >
       <div ref={viewportRef} className="rust-vt-viewport">
