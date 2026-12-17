@@ -21,18 +21,38 @@ describe("useRuntimeShellUiState", () => {
     expect(result.current.selectedTargetKey).toBe("");
   });
 
-  it("toggles tools and the text sender without coupling them", () => {
+  it("toggles the left and bottom areas without coupling them", () => {
     const { result } = renderHook(() => useRuntimeShellUiState([]));
 
     act(() => result.current.toggleTool("terminal-manager"));
     expect(result.current.activeTool).toBe("terminal-manager");
-    expect(result.current.isTextSenderOpen).toBe(false);
+    expect(result.current.isBottomAreaOpen).toBe(false);
 
-    act(() => result.current.toggleTextSender());
-    expect(result.current.isTextSenderOpen).toBe(true);
+    act(() => result.current.toggleBottomArea());
+    expect(result.current.isBottomAreaOpen).toBe(true);
     expect(result.current.activeTool).toBe("terminal-manager");
 
     act(() => result.current.toggleTool("terminal-manager"));
     expect(result.current.activeTool).toBeNull();
+  });
+
+  it("restores the last left panel when reopening the left area", () => {
+    const { result } = renderHook(() => useRuntimeShellUiState([]));
+
+    act(() => result.current.toggleTool("files"));
+    act(() => result.current.toggleToolPanel());
+    expect(result.current.activeTool).toBeNull();
+
+    act(() => result.current.toggleToolPanel());
+    expect(result.current.activeTool).toBe("files");
+  });
+
+  it("toggles the right area independently", () => {
+    const { result } = renderHook(() => useRuntimeShellUiState([]));
+
+    expect(result.current.isRightAreaOpen).toBe(true);
+    act(() => result.current.toggleRightArea());
+    expect(result.current.isRightAreaOpen).toBe(false);
+    expect(result.current.isBottomAreaOpen).toBe(false);
   });
 });

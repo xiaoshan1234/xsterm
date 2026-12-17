@@ -22,7 +22,9 @@ export interface NavBarViewProps {
   terminalItems: readonly NavBarTerminalItem[];
   workspaces: readonly string[];
   workspaceName: string;
-  isTextSenderOpen: boolean;
+  isLeftAreaOpen: boolean;
+  isBottomAreaOpen: boolean;
+  isRightAreaOpen: boolean;
   isMaximized: boolean;
   onMenuAction?: (menu: string) => void;
   onMaximize: () => void;
@@ -30,7 +32,9 @@ export interface NavBarViewProps {
   onClose: () => void;
   onSelectWorkspace: (workspaceName: string) => void;
   onCloseWorkspace: (workspaceName: string) => void;
-  onToggleTextSender: () => void;
+  onToggleLeftArea: () => void;
+  onToggleBottomArea: () => void;
+  onToggleRightArea: () => void;
   onHelpAction: (dialog: HelpDialogId) => void;
   onOpenTerminal: (configId: string) => void;
 }
@@ -41,7 +45,9 @@ export function NavBarView({
   terminalItems,
   workspaces,
   workspaceName,
-  isTextSenderOpen,
+  isLeftAreaOpen,
+  isBottomAreaOpen,
+  isRightAreaOpen,
   isMaximized,
   onMenuAction,
   onMaximize,
@@ -49,7 +55,9 @@ export function NavBarView({
   onClose,
   onSelectWorkspace,
   onCloseWorkspace,
-  onToggleTextSender,
+  onToggleLeftArea,
+  onToggleBottomArea,
+  onToggleRightArea,
   onHelpAction,
   onOpenTerminal,
 }: NavBarViewProps) {
@@ -162,21 +170,43 @@ export function NavBarView({
                     role="menu"
                     aria-label="View"
                   >
-                    <button
-                      type="button"
-                      className="navbar-menu-item"
-                      role="menuitemcheckbox"
-                      aria-checked={isTextSenderOpen}
-                      onClick={() => {
-                        onToggleTextSender();
-                        closeMenus();
-                      }}
-                    >
-                      <span className="navbar-menu-check" aria-hidden="true">
-                        {isTextSenderOpen ? "✓" : ""}
-                      </span>
-                      <span>Sender</span>
-                    </button>
+                    {[
+                      {
+                        id: "left-area",
+                        label: "Left Area",
+                        isOpen: isLeftAreaOpen,
+                        onToggle: onToggleLeftArea,
+                      },
+                      {
+                        id: "bottom-area",
+                        label: "Bottom Area",
+                        isOpen: isBottomAreaOpen,
+                        onToggle: onToggleBottomArea,
+                      },
+                      {
+                        id: "right-area",
+                        label: "Right Area",
+                        isOpen: isRightAreaOpen,
+                        onToggle: onToggleRightArea,
+                      },
+                    ].map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="navbar-menu-item"
+                        role="menuitemcheckbox"
+                        aria-checked={item.isOpen}
+                        onClick={() => {
+                          item.onToggle();
+                          closeMenus();
+                        }}
+                      >
+                        <span className="navbar-menu-check" aria-hidden="true">
+                          {item.isOpen ? "✓" : ""}
+                        </span>
+                        <span>{item.label}</span>
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>

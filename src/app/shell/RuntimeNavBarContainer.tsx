@@ -4,16 +4,24 @@ import type { HelpDialogId } from "./HelpDialog";
 
 interface RuntimeNavBarContainerProps {
   model: ShellModel;
-  isTextSenderOpen: boolean;
-  onToggleTextSender: () => void;
+  isLeftAreaOpen: boolean;
+  isBottomAreaOpen: boolean;
+  isRightAreaOpen: boolean;
+  onToggleLeftArea: () => void;
+  onToggleBottomArea: () => void;
+  onToggleRightArea: () => void;
   onHelpAction: (dialog: HelpDialogId) => void;
   onError: (title: string, cause: unknown) => void;
 }
 
 export function RuntimeNavBarContainer({
   model,
-  isTextSenderOpen,
-  onToggleTextSender,
+  isLeftAreaOpen,
+  isBottomAreaOpen,
+  isRightAreaOpen,
+  onToggleLeftArea,
+  onToggleBottomArea,
+  onToggleRightArea,
   onHelpAction,
   onError,
 }: RuntimeNavBarContainerProps) {
@@ -36,7 +44,9 @@ export function RuntimeNavBarContainer({
       }))}
       workspaces={workspaces.map((workspace) => workspace.name)}
       workspaceName={activeWorkspace?.name ?? "No workspace"}
-      isTextSenderOpen={isTextSenderOpen}
+      isLeftAreaOpen={isLeftAreaOpen}
+      isBottomAreaOpen={isBottomAreaOpen}
+      isRightAreaOpen={isRightAreaOpen}
       onSelectWorkspace={(workspaceName) => {
         const workspace = workspaces.find((candidate) => candidate.name === workspaceName);
         if (workspace) setActiveWorkspace(workspace.id);
@@ -45,7 +55,9 @@ export function RuntimeNavBarContainer({
         const workspace = workspaces.find((candidate) => candidate.name === workspaceName);
         if (workspace) closeWorkspace(workspace.id);
       }}
-      onToggleTextSender={onToggleTextSender}
+      onToggleLeftArea={onToggleLeftArea}
+      onToggleBottomArea={onToggleBottomArea}
+      onToggleRightArea={onToggleRightArea}
       onHelpAction={onHelpAction}
       onOpenTerminal={(configId) => {
         createWindowFromSavedConfig(configId).catch((cause) =>

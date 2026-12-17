@@ -151,7 +151,7 @@ export function AppShellRuntime() {
     [paneTargetOptions],
   );
   const shellUi = useRuntimeShellUiState(paneTargetKeys);
-  const { openTextSender } = shellUi;
+  const { openBottomArea } = shellUi;
   const [textSenderInsertRequest, setTextSenderInsertRequest] =
     useState<TextSenderInsertRequest | null>(null);
   const nextTextSenderInsertRequestIdRef = useRef(0);
@@ -162,9 +162,9 @@ export function AppShellRuntime() {
         id: nextTextSenderInsertRequestIdRef.current,
         text: command,
       });
-      openTextSender();
+      openBottomArea();
     },
-    [openTextSender],
+    [openBottomArea],
   );
   const clearTextSenderInsertRequest = useCallback((requestId: number) => {
     setTextSenderInsertRequest((currentRequest) =>
@@ -244,8 +244,12 @@ export function AppShellRuntime() {
             navBar={
               <RuntimeNavBarContainer
                 model={shellModel}
-                isTextSenderOpen={shellUi.isTextSenderOpen}
-                onToggleTextSender={shellUi.toggleTextSender}
+                isLeftAreaOpen={shellUi.activeTool !== null}
+                isBottomAreaOpen={shellUi.isBottomAreaOpen}
+                isRightAreaOpen={shellUi.isRightAreaOpen}
+                onToggleLeftArea={shellUi.toggleToolPanel}
+                onToggleBottomArea={shellUi.toggleBottomArea}
+                onToggleRightArea={shellUi.toggleRightArea}
                 onHelpAction={overlayController.openHelp}
                 onError={overlayController.showError}
               />
@@ -260,7 +264,7 @@ export function AppShellRuntime() {
               />
             }
             onInsertCommandNote={insertCommandNote}
-            textSender={
+            bottomArea={
               <GlobalTextSender
                 targets={textSenderTargets}
                 selectedTargetId={shellUi.selectedTargetKey}
@@ -272,7 +276,8 @@ export function AppShellRuntime() {
             }
             overlay={overlays}
             runtimeStatus={runtimeStatus}
-            isTextSenderOpen={shellUi.isTextSenderOpen}
+            isRightAreaOpen={shellUi.isRightAreaOpen}
+            isBottomAreaOpen={shellUi.isBottomAreaOpen}
             isInteractionBlocked={overlayController.error !== null}
             onSelectTool={shellUi.toggleTool}
             onOpenSettings={() => overlayController.openDialog({ kind: "settings" })}

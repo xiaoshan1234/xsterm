@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { createTerminalId } from "../../models";
 import { ThemeProvider } from "../../shared/theme/ThemeContext";
 import {
@@ -74,11 +74,13 @@ export function AppShellPreview() {
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
   const [activeWorkspace, setActiveWorkspace] = useState("Default");
   const [workspaces, setWorkspaces] = useState<string[]>([...WORKSPACES]);
-  const [isTextSenderOpen, setIsTextSenderOpen] = useState(false);
+  const [isRightAreaOpen, setIsRightAreaOpen] = useState(true);
+  const [isBottomAreaOpen, setIsBottomAreaOpen] = useState(false);
   const [selectedTargetId, setSelectedTargetId] = useState(TEXT_SENDER_TARGETS[0].id);
   const [activeDialog, setActiveDialog] = useState<PreviewDialogId | null>(null);
   const [helpDialog, setHelpDialog] = useState<HelpDialogId | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const lastToolRef = useRef<ToolId>("terminal-manager");
 
   const toolPanelContent = useMemo(
     () =>
@@ -96,6 +98,23 @@ export function AppShellPreview() {
     }
   };
 
+  const handleSelectTool = (tool: ToolId) => {
+    setActiveTool((currentTool) => {
+      if (currentTool !== null && currentTool !== tool) {
+        lastToolRef.current = currentTool;
+      }
+      const nextTool = currentTool === tool ? null : tool;
+      if (nextTool !== null) {
+        lastToolRef.current = nextTool;
+      }
+      return nextTool;
+    });
+  };
+
+  const toggleLeftArea = () => {
+    setActiveTool((currentTool) => (currentTool === null ? lastToolRef.current : null));
+  };
+
   return (
     <AppShell
       activeTool={activeTool}
@@ -104,14 +123,18 @@ export function AppShellPreview() {
           terminalItems={PREVIEW_TERMINAL_ITEMS}
           workspaces={workspaces}
           workspaceName={activeWorkspace}
-          isTextSenderOpen={isTextSenderOpen}
+          isLeftAreaOpen={activeTool !== null}
+          isBottomAreaOpen={isBottomAreaOpen}
+          isRightAreaOpen={isRightAreaOpen}
           isMaximized={false}
           onMinimize={() => undefined}
           onMaximize={() => undefined}
           onClose={() => undefined}
           onSelectWorkspace={setActiveWorkspace}
           onCloseWorkspace={handleCloseWorkspace}
-          onToggleTextSender={() => setIsTextSenderOpen((current) => !current)}
+          onToggleLeftArea={toggleLeftArea}
+          onToggleBottomArea={() => setIsBottomAreaOpen((current) => !current)}
+          onToggleRightArea={() => setIsRightAreaOpen((current) => !current)}
           onHelpAction={setHelpDialog}
           onOpenTerminal={() => undefined}
         />
@@ -147,7 +170,7 @@ export function AppShellPreview() {
           ]}
         />
       }
-      textSender={
+      bottomArea={
         <GlobalTextSender
           targets={TEXT_SENDER_TARGETS}
           selectedTargetId={selectedTargetId}
@@ -173,9 +196,10 @@ export function AppShellPreview() {
       bookmarkIndex={0}
       onPrevBookmark={() => undefined}
       onNextBookmark={() => undefined}
-      isTextSenderOpen={isTextSenderOpen}
+      isRightAreaOpen={isRightAreaOpen}
+      isBottomAreaOpen={isBottomAreaOpen}
       isInteractionBlocked={activeDialog === "error"}
-      onSelectTool={(tool) => setActiveTool((currentTool) => (currentTool === tool ? null : tool))}
+      onSelectTool={handleSelectTool}
       onOpenSettings={() => setIsSettingsOpen(true)}
     />
   );

@@ -3,7 +3,8 @@ import { TOOL_ORDER, type ToolId } from "./types";
 
 export function useRuntimeShellUiState(paneTargetKeys: readonly string[]) {
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
-  const [isTextSenderOpen, setIsTextSenderOpen] = useState(false);
+  const [isRightAreaOpen, setIsRightAreaOpen] = useState(true);
+  const [isBottomAreaOpen, setIsBottomAreaOpen] = useState(false);
   const [selectedTargetKey, setSelectedTargetKey] = useState("");
   const lastToolRef = useRef<ToolId>("terminal-manager");
 
@@ -47,22 +48,27 @@ export function useRuntimeShellUiState(paneTargetKeys: readonly string[]) {
     });
   }, []);
 
-  const toggleTextSender = useCallback(() => {
-    setIsTextSenderOpen((current) => !current);
+  const toggleBottomArea = useCallback(() => {
+    setIsBottomAreaOpen((current) => !current);
   }, []);
-  const openTextSender = useCallback(() => {
-    setIsTextSenderOpen(true);
+  const openBottomArea = useCallback(() => {
+    setIsBottomAreaOpen(true);
+  }, []);
+  const toggleRightArea = useCallback(() => {
+    setIsRightAreaOpen((current) => !current);
   }, []);
 
   return {
     activeTool,
     cycleTool,
-    isTextSenderOpen,
-    openTextSender,
+    isBottomAreaOpen,
+    isRightAreaOpen,
+    openBottomArea,
     selectedTargetKey,
     setSelectedTargetKey,
     toggleToolPanel,
-    toggleTextSender,
+    toggleBottomArea,
+    toggleRightArea,
     toggleTool,
   };
 }

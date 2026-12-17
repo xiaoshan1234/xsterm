@@ -19,14 +19,15 @@ export interface AppShellProps {
   toolPanelContent: ReactNode;
   mainArea: ReactNode;
   rightSidebar: ReactNode;
-  textSender: ReactNode;
+  bottomArea: ReactNode;
   overlay: ReactNode;
   runtimeStatus: ShellStatusViewData | null;
   bookmarkCount: number;
   bookmarkIndex: number;
   onPrevBookmark: () => void;
   onNextBookmark: () => void;
-  isTextSenderOpen: boolean;
+  isRightAreaOpen: boolean;
+  isBottomAreaOpen: boolean;
   isInteractionBlocked?: boolean;
   onSelectTool: (tool: ToolId) => void;
   onOpenSettings: () => void;
@@ -41,14 +42,15 @@ export function AppShell({
   toolPanelContent,
   mainArea,
   rightSidebar,
-  textSender,
+  bottomArea,
   overlay,
   runtimeStatus,
   bookmarkCount,
   bookmarkIndex,
   onPrevBookmark,
   onNextBookmark,
-  isTextSenderOpen,
+  isRightAreaOpen,
+  isBottomAreaOpen,
   isInteractionBlocked = false,
   onSelectTool,
   onOpenSettings,
@@ -92,17 +94,15 @@ export function AppShell({
           <main className="shell-main-area">
             <div className="shell-main-content">{mainArea}</div>
             <div
-              className={`shell-text-sender-slot ${
-                isTextSenderOpen ? "" : "shell-text-sender-slot--closed"
-              }`}
-              aria-hidden={!isTextSenderOpen}
-              style={isTextSenderOpen ? { height: `${textSenderHeight}px` } : undefined}
+              className={`shell-bottom-area ${isBottomAreaOpen ? "" : "shell-bottom-area--closed"}`}
+              aria-hidden={!isBottomAreaOpen}
+              style={isBottomAreaOpen ? { height: `${textSenderHeight}px` } : undefined}
             >
-              {isTextSenderOpen && (
+              {isBottomAreaOpen && (
                 <div
-                  className="shell-text-sender-resizer"
+                  className="shell-bottom-area-resizer"
                   role="separator"
-                  aria-label="Resize Sender"
+                  aria-label="Resize bottom area"
                   aria-orientation="horizontal"
                   aria-valuemin={MIN_TEXT_SENDER_HEIGHT}
                   aria-valuemax={MAX_TEXT_SENDER_HEIGHT}
@@ -120,10 +120,12 @@ export function AppShell({
                   }}
                 />
               )}
-              {textSender}
+              {bottomArea}
             </div>
           </main>
-          {rightSidebar}
+          <div className="shell-right-area-slot" hidden={!isRightAreaOpen}>
+            {rightSidebar}
+          </div>
         </div>
         <BottomBar
           runtimeStatus={runtimeStatus}

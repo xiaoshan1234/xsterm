@@ -29,6 +29,16 @@
   background: var(--canvas-soft);
 }
 
+.shell-right-area-slot {
+  display: flex;
+  min-height: 0;
+  flex-shrink: 0;
+}
+
+.shell-right-area-slot[hidden] {
+  display: none;
+}
+
 .shell-toolbar {
   display: flex;
   flex-direction: column;
@@ -433,7 +443,7 @@
   white-space: pre-wrap;
 }
 
-.shell-text-sender-slot {
+.shell-bottom-area {
   position: relative;
   flex-shrink: 0;
   height: 400px;
@@ -442,7 +452,7 @@
   border-top: 1px solid var(--hairline);
 }
 
-.shell-text-sender-resizer {
+.shell-bottom-area-resizer {
   position: absolute;
   top: -3px;
   right: 0;
@@ -454,13 +464,13 @@
   touch-action: none;
 }
 
-.shell-text-sender-resizer:hover,
-.shell-text-sender-resizer:focus-visible {
+.shell-bottom-area-resizer:hover,
+.shell-bottom-area-resizer:focus-visible {
   outline: none;
   background: var(--accent-soft);
 }
 
-.shell-text-sender-slot--closed {
+.shell-bottom-area--closed {
   display: none;
 }
 

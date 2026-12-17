@@ -6,11 +6,11 @@ import { AppShellPreview } from "./AppShellPreview";
 
 afterEach(cleanup);
 
-function toggleSenderFromViewMenu(): void {
+function toggleBottomAreaFromViewMenu(): void {
   fireEvent.click(screen.getByRole("button", { name: "View" }));
-  const sender = screen.getByRole("menuitemcheckbox", { name: "Sender" });
-  expect(sender.getAttribute("aria-checked")).toBe("false");
-  fireEvent.click(sender);
+  const bottomArea = screen.getByRole("menuitemcheckbox", { name: "Bottom Area" });
+  expect(bottomArea.getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(bottomArea);
 }
 
 describe("AppShellPreview", () => {
@@ -32,16 +32,16 @@ describe("AppShellPreview", () => {
     ).toBe(true);
   });
 
-  it("shows a check mark beside Sender while the sender panel is open", () => {
+  it("shows a check mark beside Bottom Area while the bottom area is open", () => {
     render(<AppShellPreview />);
 
     fireEvent.click(screen.getByRole("button", { name: "View" }));
-    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Sender" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Bottom Area" }));
     fireEvent.click(screen.getByRole("button", { name: "View" }));
 
-    const sender = screen.getByRole("menuitemcheckbox", { name: "Sender" });
-    expect(sender.getAttribute("aria-checked")).toBe("true");
-    expect(sender.textContent).toContain("✓");
+    const bottomArea = screen.getByRole("menuitemcheckbox", { name: "Bottom Area" });
+    expect(bottomArea.getAttribute("aria-checked")).toBe("true");
+    expect(bottomArea.textContent).toContain("✓");
   });
 
   it("lists default-group terminals from the Terminal menu", () => {
@@ -99,9 +99,9 @@ describe("AppShellPreview", () => {
       screen.getByRole("region", { name: "Terminal Manager" }).getAttribute("style"),
     ).toContain("width: 208px");
 
-    toggleSenderFromViewMenu();
+    toggleBottomAreaFromViewMenu();
     expect(screen.getByRole("region", { name: "Global text sender" })).toBeTruthy();
-    expect(container.querySelector(".shell-text-sender-slot")).toBeTruthy();
+    expect(container.querySelector(".shell-bottom-area")).toBeTruthy();
   });
 
   it("switches the right sidebar between command history and Git", () => {
@@ -117,6 +117,47 @@ describe("AppShellPreview", () => {
     expect(screen.getByRole("button", { name: "Git" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByLabelText("Git file tree")).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Recent commands" })).toBeNull();
+  });
+
+  it("toggles the shell regions from the View menu", () => {
+    const { container } = render(<AppShellPreview />);
+
+    fireEvent.click(screen.getByRole("button", { name: "View" }));
+    const leftArea = screen.getByRole("menuitemcheckbox", { name: "Left Area" });
+    const bottomArea = screen.getByRole("menuitemcheckbox", { name: "Bottom Area" });
+    const rightArea = screen.getByRole("menuitemcheckbox", { name: "Right Area" });
+    expect(leftArea.getAttribute("aria-checked")).toBe("false");
+    expect(bottomArea.getAttribute("aria-checked")).toBe("false");
+    expect(rightArea.getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByRole("menuitemcheckbox", { name: "Sender" })).toBeNull();
+
+    fireEvent.click(leftArea);
+    expect(screen.getByRole("heading", { name: "Terminal Manager" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Application tools" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "View" }));
+    expect(
+      screen.getByRole("menuitemcheckbox", { name: "Left Area" }).getAttribute("aria-checked"),
+    ).toBe("true");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Left Area" }));
+    expect(screen.queryByRole("heading", { name: "Terminal Manager" })).toBeNull();
+    expect(screen.getByRole("navigation", { name: "Application tools" })).toBeTruthy();
+    expect(screen.getByRole("complementary", { name: "Right sidebar" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "View" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Bottom Area" }));
+    expect(screen.getByRole("region", { name: "Global text sender" })).toBeTruthy();
+    expect(container.querySelector(".shell-bottom-bar")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Git" }));
+    fireEvent.click(screen.getByRole("button", { name: "View" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Right Area" }));
+    expect(screen.queryByRole("complementary", { name: "Right sidebar" })).toBeNull();
+    expect(container.querySelector(".shell-right-area-slot")?.hasAttribute("hidden")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "View" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Right Area" }));
+    expect(screen.getByRole("button", { name: "Git" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("opens Settings as a dialog instead of a sidebar panel", () => {
@@ -186,18 +227,18 @@ describe("AppShellPreview", () => {
     expect(screen.getByRole("button", { name: "Switch workspace: Project X" })).toBeTruthy();
   });
 
-  it("resizes the Sender panel with the keyboard", () => {
+  it("resizes the bottom area with the keyboard", () => {
     const { container } = render(<AppShellPreview />);
 
-    toggleSenderFromViewMenu();
-    const slot = container.querySelector(".shell-text-sender-slot") as HTMLDivElement;
-    const resizer = screen.getByRole("separator", { name: "Resize Sender" });
+    toggleBottomAreaFromViewMenu();
+    const bottomArea = container.querySelector(".shell-bottom-area") as HTMLDivElement;
+    const resizer = screen.getByRole("separator", { name: "Resize bottom area" });
 
-    expect(slot.style.height).toBe("400px");
+    expect(bottomArea.style.height).toBe("400px");
     fireEvent.keyDown(resizer, { key: "ArrowUp" });
-    expect(slot.style.height).toBe("408px");
+    expect(bottomArea.style.height).toBe("408px");
     fireEvent.keyDown(resizer, { key: "ArrowDown" });
-    expect(slot.style.height).toBe("400px");
+    expect(bottomArea.style.height).toBe("400px");
   });
 
   it("blocks the app shell while an error dialog is open", () => {
