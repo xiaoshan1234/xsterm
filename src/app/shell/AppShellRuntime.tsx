@@ -18,13 +18,20 @@ import { useApplicationPersistenceStatus } from "../application/assembly";
 import { useRuntimeOverlayController } from "./useRuntimeOverlayController";
 import { useRuntimeShellUiState } from "./useRuntimeShellUiState";
 import { BookmarkNavigationProvider } from "./bookmarkNavigation";
+import { HistoryIcon, GitBranchIcon } from "../../shared/icons/Icon";
+import { CommandNotesPanel } from "../../features/command-notes";
+import { GitTreePanel } from "../../features/git-tree";
+import { RightSidebar } from "./RightSidebar";
 
 type RuntimeAppShellProps = Omit<
   AppShellProps,
-  "bookmarkCount" | "bookmarkIndex" | "onPrevBookmark" | "onNextBookmark"
->;
+  "bookmarkCount" | "bookmarkIndex" | "onPrevBookmark" | "onNextBookmark" | "rightSidebar"
+> & {
+  onInsertCommandNote: (command: string) => void;
+};
 
 function RuntimeAppShell(props: RuntimeAppShellProps) {
+  const { onInsertCommandNote, ...appShellProps } = props;
   const { terminals } = useTerminalRuntime();
   const viewport = useTerminalViewport();
   const { runtimeStatus } = props;
@@ -92,7 +99,25 @@ function RuntimeAppShell(props: RuntimeAppShellProps) {
   return (
     <BookmarkNavigationProvider value={{ currentLine, jumpTo: jumpToBookmark }}>
       <AppShell
-        {...props}
+        {...appShellProps}
+        rightSidebar={
+          <RightSidebar
+            panels={[
+              {
+                id: "command-history",
+                label: "History",
+                icon: <HistoryIcon size={15} />,
+                content: <CommandNotesPanel onInsert={onInsertCommandNote} />,
+              },
+              {
+                id: "git-tree",
+                label: "Git",
+                icon: <GitBranchIcon size={15} />,
+                content: <GitTreePanel terminalId={runtimeStatus?.terminalId} />,
+              },
+            ]}
+          />
+        }
         disabledTools={isFindDisabled ? ["find"] : []}
         disabledToolReason={
           isFindDisabled
@@ -234,6 +259,7 @@ export function AppShellRuntime() {
                 onCreateWorkspace={createDefaultWorkspace}
               />
             }
+            onInsertCommandNote={insertCommandNote}
             textSender={
               <GlobalTextSender
                 targets={textSenderTargets}

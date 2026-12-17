@@ -1,4 +1,5 @@
 export type ToolId =
+  | "files"
   | "find"
   | "command-notes"
   | "terminal-manager"
@@ -10,6 +11,7 @@ export type ToolId =
 export const TOOL_ORDER: readonly ToolId[] = [
   "terminal-manager",
   "find",
+  "files",
   "command-notes",
   "tmux-manager",
   "window-manager",
@@ -27,6 +29,7 @@ export type PreviewDialogId =
   | "error";
 
 export const TOOL_TITLES: Readonly<Record<ToolId, string>> = {
+  files: "Files",
   find: "Find in Terminal",
   "command-notes": "Command Notes",
   "terminal-manager": "Terminal Manager",

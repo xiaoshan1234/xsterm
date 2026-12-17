@@ -13,7 +13,7 @@ use tokio::net::{TcpSocket, TcpStream};
 use crate::shared::error::StringError;
 use crate::shared::terminal::SshConfig;
 
-struct ClientHandler;
+pub(crate) struct ClientHandler;
 
 impl russh::client::Handler for ClientHandler {
     type Error = russh::Error;
@@ -113,11 +113,9 @@ async fn authenticate(
     Ok(())
 }
 
-async fn exec_ssh_command_capture(
+pub(crate) async fn connect_authenticated_ssh(
     config: &SshConfig,
-    command: &str,
-    stdin_data: Vec<u8>,
-) -> Result<(Vec<u8>, Option<i32>), String> {
+) -> Result<russh::client::Handle<ClientHandler>, String> {
     let mut ssh_config = russh::client::Config::default();
     if let Some(secs) = config.keepalive_interval {
         ssh_config.keepalive_interval = Some(Duration::from_secs(secs as u64));
@@ -137,6 +135,15 @@ async fn exec_ssh_command_capture(
             )
         })?;
     authenticate(&mut handle, config).await?;
+    Ok(handle)
+}
+
+async fn exec_ssh_command_capture(
+    config: &SshConfig,
+    command: &str,
+    stdin_data: Vec<u8>,
+) -> Result<(Vec<u8>, Option<i32>), String> {
+    let handle = connect_authenticated_ssh(config).await?;
 
     let mut channel = handle
         .channel_open_session()

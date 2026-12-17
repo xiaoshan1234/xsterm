@@ -104,6 +104,21 @@ describe("AppShellPreview", () => {
     expect(container.querySelector(".shell-text-sender-slot")).toBeTruthy();
   });
 
+  it("switches the right sidebar between command history and Git", () => {
+    render(<AppShellPreview />);
+
+    expect(screen.getByRole("button", { name: "History" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.getByRole("list", { name: "Recent commands" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Git" }));
+
+    expect(screen.getByRole("button", { name: "Git" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByLabelText("Git file tree")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Recent commands" })).toBeNull();
+  });
+
   it("opens Settings as a dialog instead of a sidebar panel", () => {
     const { container } = render(<AppShellPreview />);
 

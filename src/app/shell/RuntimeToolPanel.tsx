@@ -1,6 +1,7 @@
 import type { ToolId } from "./types";
 import type { TerminalId } from "../../models";
 import { CommandNotesPanel } from "../../features/command-notes";
+import { FileBrowserPanel } from "../../features/files";
 import type { TerminalManagerGroupViewData } from "../../features/terminal";
 import type { TmuxManagerGroupViewData } from "../../features/tmux";
 import type {
@@ -79,6 +80,8 @@ export function RuntimeToolPanel({
   onInsertCommandNote,
 }: RuntimeToolPanelProps) {
   switch (activeTool) {
+    case "files":
+      return <FileBrowserPanel terminalId={activeTerminalId} />;
     case "command-notes":
       return <CommandNotesPanel onInsert={onInsertCommandNote} />;
     case "find":

@@ -4,8 +4,11 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
 use dashmap::{mapref::entry::Entry, DashMap};
+use russh_sftp::client::SftpSession;
 
 use crate::connect::event_emitter::EventEmitter;
+use crate::connect::files::{list_local_directory, list_sftp_directory, open_sftp_session};
+use crate::connect::git::load_local_git_tree;
 use crate::connect::local::create_local_terminal;
 use crate::connect::ssh::create_ssh_terminal;
 use crate::connect::ssh_exec::upload_file_via_ssh;
@@ -13,6 +16,8 @@ use crate::connect::terminal::{BoundTerminal, TerminalTransport};
 use crate::connect::tmux::TmuxSession;
 use crate::feature::logging::terminal_log::TerminalLogRegistry;
 use crate::shared::capabilities::CapabilityFlags;
+use crate::shared::files::FileDirectoryListing;
+use crate::shared::git::GitTreeSnapshot;
 use crate::shared::terminal::{
     build_local_image_path, build_remote_image_path, tmux_pane_info, LocalTerminalConfig,
     SplitDirection, SshConfig, TerminalInfo, TerminalKind, TerminalLoggingConfig,
@@ -22,6 +27,7 @@ use crate::shared::terminal::{
 /// Manages the lifecycle of all terminal sessions.
 pub(crate) struct TerminalRegistry {
     terminals: DashMap<u32, Arc<BoundTerminal>>,
+    sftp_sessions: DashMap<u32, Arc<SftpSession>>,
     next_id: AtomicU32,
     tmux_sessions: DashMap<u32, Arc<TmuxSession>>,
     tmux_identities: DashMap<String, u32>,
@@ -33,6 +39,7 @@ impl TerminalRegistry {
     pub(crate) fn new(terminal_logs: Arc<TerminalLogRegistry>) -> Self {
         Self {
             terminals: DashMap::new(),
+            sftp_sessions: DashMap::new(),
             next_id: AtomicU32::new(1),
             tmux_sessions: DashMap::new(),
             tmux_identities: DashMap::new(),
@@ -239,6 +246,7 @@ impl TerminalRegistry {
             .collect();
         for pane_id in pane_ids {
             self.terminals.remove(&pane_id);
+            self.remove_sftp_session(pane_id);
         }
         Some(controller)
     }
@@ -399,6 +407,7 @@ impl TerminalRegistry {
         let Some((_, session)) = self.terminals.remove(&id) else {
             return Ok(());
         };
+        self.remove_sftp_session(id);
         session.transport.close().await
     }
 
@@ -411,6 +420,85 @@ impl TerminalRegistry {
                 info
             })
             .collect()
+    }
+
+    pub(crate) async fn list_session_directory(
+        &self,
+        id: u32,
+        requested_path: Option<&str>,
+    ) -> Result<FileDirectoryListing, String> {
+        let session = self.get(id)?;
+        match &session.info.kind {
+            TerminalKind::Local { cwd, .. } => list_local_directory(requested_path, cwd),
+            TerminalKind::Ssh { .. } => {
+                let config = session
+                    .ssh_config
+                    .as_ref()
+                    .ok_or_else(|| "SSH session has no connection configuration".to_string())?;
+                self.list_sftp_directory_for_session(id, config, requested_path)
+                    .await
+            }
+            TerminalKind::TmuxPane { .. } => {
+                if let TerminalTransport::TmuxPane { control, .. } = &session.transport {
+                    if let Some(config) = control.ssh_config() {
+                        return self
+                            .list_sftp_directory_for_session(id, &config, requested_path)
+                            .await;
+                    }
+                }
+                Err("File browsing is unavailable for local tmux panes".to_string())
+            }
+            TerminalKind::Wsl { .. } => {
+                Err("File browsing is not yet available for WSL sessions".to_string())
+            }
+        }
+    }
+
+    pub(crate) async fn get_session_git_tree(&self, id: u32) -> Result<GitTreeSnapshot, String> {
+        let session = self.get(id)?;
+        match &session.info.kind {
+            TerminalKind::Local { cwd, .. } => load_local_git_tree(cwd).await,
+            TerminalKind::Ssh { .. } => {
+                Err("Git tree is not yet available for remote SSH sessions".to_string())
+            }
+            TerminalKind::TmuxPane { .. } => {
+                Err("Git tree is not yet available for tmux panes".to_string())
+            }
+            TerminalKind::Wsl { .. } => {
+                Err("Git tree is not yet available for WSL sessions".to_string())
+            }
+        }
+    }
+
+    async fn list_sftp_directory_for_session(
+        &self,
+        id: u32,
+        config: &SshConfig,
+        requested_path: Option<&str>,
+    ) -> Result<FileDirectoryListing, String> {
+        if let Some(sftp_session) = self
+            .sftp_sessions
+            .get(&id)
+            .map(|entry| Arc::clone(entry.value()))
+        {
+            if let Ok(listing) = list_sftp_directory(&sftp_session, requested_path).await {
+                return Ok(listing);
+            }
+            self.remove_sftp_session(id);
+        }
+
+        let sftp_session = Arc::new(open_sftp_session(config).await?);
+        let listing_result = list_sftp_directory(&sftp_session, requested_path).await;
+        self.sftp_sessions.insert(id, sftp_session);
+        listing_result
+    }
+
+    fn remove_sftp_session(&self, id: u32) {
+        if let Some((_, sftp_session)) = self.sftp_sessions.remove(&id) {
+            tokio::spawn(async move {
+                let _ = sftp_session.close().await;
+            });
+        }
     }
 
     fn insert_terminal(&self, id: u32, session: BoundTerminal) -> TerminalInfo {

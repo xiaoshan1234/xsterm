@@ -7,7 +7,9 @@
 //! transport enum.
 
 pub(crate) mod event_emitter;
+pub(crate) mod files;
 pub(crate) mod forward;
+pub(crate) mod git;
 pub(crate) mod local;
 pub(crate) mod output;
 pub(crate) mod registry;

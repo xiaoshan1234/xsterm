@@ -1,9 +1,13 @@
+pub(crate) mod files;
+pub(crate) mod git;
 pub(crate) mod logging;
 pub(crate) mod terminal;
 pub(crate) mod tmux;
 
 pub fn all_handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
+        files::list_session_directory,
+        git::get_session_git_tree,
         terminal::create_local_terminal,
         terminal::create_ssh_terminal,
         tmux::create_tmux_session,

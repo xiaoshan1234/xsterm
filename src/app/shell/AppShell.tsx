@@ -18,6 +18,7 @@ export interface AppShellProps {
   toolTitle: string;
   toolPanelContent: ReactNode;
   mainArea: ReactNode;
+  rightSidebar: ReactNode;
   textSender: ReactNode;
   overlay: ReactNode;
   runtimeStatus: ShellStatusViewData | null;
@@ -39,6 +40,7 @@ export function AppShell({
   toolTitle,
   toolPanelContent,
   mainArea,
+  rightSidebar,
   textSender,
   overlay,
   runtimeStatus,
@@ -121,6 +123,7 @@ export function AppShell({
               {textSender}
             </div>
           </main>
+          {rightSidebar}
         </div>
         <BottomBar
           runtimeStatus={runtimeStatus}

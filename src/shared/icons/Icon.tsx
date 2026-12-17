@@ -70,6 +70,14 @@ export const FolderIcon = icon(
   <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />,
 );
 
+export const FileIcon = icon(
+  "0 0 24 24",
+  <>
+    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+    <polyline points="14 2 14 8 20 8" />
+  </>,
+);
+
 export const PlusIcon = icon(
   "0 0 24 24",
   <>
@@ -209,5 +217,25 @@ export const SearchIcon = icon(
   <>
     <circle cx="11" cy="11" r="7" />
     <line x1="16.5" y1="16.5" x2="21" y2="21" />
+  </>,
+);
+
+export const HistoryIcon = icon(
+  "0 0 24 24",
+  <>
+    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+    <polyline points="3 3 3 8 8 8" />
+    <polyline points="12 7 12 12 15 14" />
+  </>,
+);
+
+export const GitBranchIcon = icon(
+  "0 0 24 24",
+  <>
+    <circle cx="6" cy="4" r="2" />
+    <circle cx="6" cy="18" r="2" />
+    <circle cx="18" cy="8" r="2" />
+    <path d="M6 6v10" />
+    <path d="M18 10c0 4-6 2-10 4" />
   </>,
 );

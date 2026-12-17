@@ -17,6 +17,8 @@ import { NavBarView } from "../NavBar";
 import { HelpDialog, type HelpDialogId } from "./HelpDialog";
 import { TOOL_TITLES, type PreviewDialogId, type ToolId } from "./types";
 import { type ShellStatusViewData } from "../application/shellModel/shellStatusViewModel";
+import { GitBranchIcon, HistoryIcon } from "../../shared/icons/Icon";
+import { RightSidebar } from "./RightSidebar";
 
 const WORKSPACES = ["Default", "Project X", "Infrastructure"];
 const PREVIEW_TERMINAL_ITEMS = [
@@ -117,6 +119,34 @@ export function AppShellPreview() {
       toolTitle={activeTool ? TOOL_TITLES[activeTool] : ""}
       toolPanelContent={toolPanelContent}
       mainArea={<MainAreaPreview onOpenDialog={setActiveDialog} />}
+      rightSidebar={
+        <RightSidebar
+          panels={[
+            {
+              id: "command-history",
+              label: "History",
+              icon: <HistoryIcon size={15} />,
+              content: (
+                <ul className="shell-right-sidebar-preview-list" aria-label="Recent commands">
+                  <li>git status</li>
+                  <li>npm run dev</li>
+                  <li>cargo test</li>
+                </ul>
+              ),
+            },
+            {
+              id: "git-tree",
+              label: "Git",
+              icon: <GitBranchIcon size={15} />,
+              content: (
+                <pre className="shell-right-sidebar-preview-tree" aria-label="Git file tree">
+                  {".\n├─ src/\n│  ├─ app/\n│  │  └─ shell/\n│  └─ features/\n└─ package.json"}
+                </pre>
+              ),
+            },
+          ]}
+        />
+      }
       textSender={
         <GlobalTextSender
           targets={TEXT_SENDER_TARGETS}
