@@ -261,6 +261,36 @@ export function GlobalTextSender({
         </div>
       </header>
 
+      <div
+        id={`shell-sender-editor-${activeTab.id}`}
+        className="shell-text-sender-editor"
+        role="tabpanel"
+        aria-labelledby={`shell-sender-tab-${activeTab.id}`}
+      >
+        <textarea
+          ref={textareaRef}
+          aria-label="Sender input"
+          value={activeTab.text}
+          onChange={(event) => handleTextChange(event.target.value)}
+          spellCheck={false}
+          placeholder="Enter text to send…"
+          disabled={isRunning && activeTab.id === runningTab?.id}
+        />
+      </div>
+
+      <div
+        className={`shell-text-sender-progress ${
+          isRunning ? "shell-text-sender-progress--active" : ""
+        }`}
+        role="progressbar"
+        aria-label="Send progress"
+        aria-valuemin={0}
+        aria-valuemax={Math.max(run.totalUnits, 1)}
+        aria-valuenow={run.sentUnits}
+      >
+        <span style={{ width: `${progressValue}%` }} />
+      </div>
+
       <div className="shell-text-sender-tabs-row">
         <div className="shell-text-sender-tabs" role="tablist" aria-label="Sender input tabs">
           {tabs.map((tab) => {
@@ -312,36 +342,6 @@ export function GlobalTextSender({
         >
           <PlusIcon size={13} />
         </button>
-      </div>
-
-      <div
-        id={`shell-sender-editor-${activeTab.id}`}
-        className="shell-text-sender-editor"
-        role="tabpanel"
-        aria-labelledby={`shell-sender-tab-${activeTab.id}`}
-      >
-        <textarea
-          ref={textareaRef}
-          aria-label="Sender input"
-          value={activeTab.text}
-          onChange={(event) => handleTextChange(event.target.value)}
-          spellCheck={false}
-          placeholder="Enter text to send…"
-          disabled={isRunning && activeTab.id === runningTab?.id}
-        />
-      </div>
-
-      <div
-        className={`shell-text-sender-progress ${
-          isRunning ? "shell-text-sender-progress--active" : ""
-        }`}
-        role="progressbar"
-        aria-label="Send progress"
-        aria-valuemin={0}
-        aria-valuemax={Math.max(run.totalUnits, 1)}
-        aria-valuenow={run.sentUnits}
-      >
-        <span style={{ width: `${progressValue}%` }} />
       </div>
     </section>
   );
