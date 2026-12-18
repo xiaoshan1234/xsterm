@@ -15,10 +15,17 @@ import { PreviewDialogs } from "./PreviewDialogs";
 import { AppShell } from "./AppShell";
 import { NavBarView } from "../NavBar";
 import { HelpDialog, type HelpDialogId } from "./HelpDialog";
-import { TOOL_TITLES, type PreviewDialogId, type ToolId } from "./types";
+import {
+  BOTTOM_AREA_TABS,
+  TOOL_TITLES,
+  type BottomAreaTabId,
+  type PreviewDialogId,
+  type ToolId,
+} from "./types";
 import { type ShellStatusViewData } from "../application/shellModel/shellStatusViewModel";
 import { GitBranchIcon, HistoryIcon } from "../../shared/icons/Icon";
 import { RightSidebar } from "./RightSidebar";
+import { BottomTerminalPanel } from "./BottomTerminalPanel";
 
 const WORKSPACES = ["Default", "Project X", "Infrastructure"];
 const PREVIEW_TERMINAL_ITEMS = [
@@ -78,6 +85,7 @@ export function AppShellPreview() {
   const [workspaces, setWorkspaces] = useState<string[]>([...WORKSPACES]);
   const [isRightAreaOpen, setIsRightAreaOpen] = useState(true);
   const [isBottomAreaOpen, setIsBottomAreaOpen] = useState(false);
+  const [activeBottomAreaTabId, setActiveBottomAreaTabId] = useState<BottomAreaTabId>("sender");
   const [selectedTargetId, setSelectedTargetId] = useState(TEXT_SENDER_TARGETS[0].id);
   const [activeDialog, setActiveDialog] = useState<PreviewDialogId | null>(null);
   const [helpDialog, setHelpDialog] = useState<HelpDialogId | null>(null);
@@ -173,13 +181,19 @@ export function AppShellPreview() {
         />
       }
       bottomArea={
-        <GlobalTextSender
-          targets={TEXT_SENDER_TARGETS}
-          selectedTargetId={selectedTargetId}
-          onSelectTarget={setSelectedTargetId}
-          onSend={async () => undefined}
-        />
+        activeBottomAreaTabId === "sender" ? (
+          <GlobalTextSender
+            targets={TEXT_SENDER_TARGETS}
+            selectedTargetId={selectedTargetId}
+            onSelectTarget={setSelectedTargetId}
+            onSend={async () => undefined}
+          />
+        ) : (
+          <BottomTerminalPanel />
+        )
       }
+      bottomAreaTabs={BOTTOM_AREA_TABS}
+      activeBottomAreaTabId={activeBottomAreaTabId}
       overlay={
         <GlobalOverlayHost>
           <PreviewDialogs activeDialog={activeDialog} onClose={() => setActiveDialog(null)} />
@@ -202,6 +216,7 @@ export function AppShellPreview() {
       isBottomAreaOpen={isBottomAreaOpen}
       isInteractionBlocked={activeDialog === "error"}
       onSelectTool={handleSelectTool}
+      onSelectBottomAreaTab={setActiveBottomAreaTabId}
       onOpenSettings={() => setIsSettingsOpen(true)}
     />
   );

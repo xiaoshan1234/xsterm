@@ -2,7 +2,7 @@ import { type ReactNode } from "react";
 import { BottomBar } from "./BottomBar";
 import { Toolbar } from "./Toolbar";
 import { ToolPanel } from "./ToolPanel";
-import { type ToolId } from "./types";
+import { type BottomAreaTab, type BottomAreaTabId, type ToolId } from "./types";
 import { useToolPanelWidth } from "./useToolPanelWidth";
 import {
   MAX_TEXT_SENDER_HEIGHT,
@@ -20,6 +20,8 @@ export interface AppShellProps {
   mainArea: ReactNode;
   rightSidebar: ReactNode;
   bottomArea: ReactNode;
+  bottomAreaTabs: readonly BottomAreaTab[];
+  activeBottomAreaTabId: BottomAreaTabId;
   overlay: ReactNode;
   runtimeStatus: ShellStatusViewData | null;
   bookmarkCount: number;
@@ -30,6 +32,7 @@ export interface AppShellProps {
   isBottomAreaOpen: boolean;
   isInteractionBlocked?: boolean;
   onSelectTool: (tool: ToolId) => void;
+  onSelectBottomAreaTab: (tabId: BottomAreaTabId) => void;
   onOpenSettings: () => void;
   disabledTools?: readonly ToolId[];
   disabledToolReason?: Partial<Record<ToolId, string>>;
@@ -43,6 +46,8 @@ export function AppShell({
   mainArea,
   rightSidebar,
   bottomArea,
+  bottomAreaTabs,
+  activeBottomAreaTabId,
   overlay,
   runtimeStatus,
   bookmarkCount,
@@ -53,6 +58,7 @@ export function AppShell({
   isBottomAreaOpen,
   isInteractionBlocked = false,
   onSelectTool,
+  onSelectBottomAreaTab,
   onOpenSettings,
   disabledTools,
   disabledToolReason,
@@ -120,7 +126,35 @@ export function AppShell({
                   }}
                 />
               )}
-              {bottomArea}
+              <div className="shell-bottom-area-tabs" role="tablist" aria-label="Bottom area tabs">
+                {bottomAreaTabs.map((tab) => {
+                  const isActive = tab.id === activeBottomAreaTabId;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      id={`shell-bottom-area-tab-${tab.id}`}
+                      className={`shell-bottom-area-tab ${
+                        isActive ? "shell-bottom-area-tab--active" : ""
+                      }`}
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-controls={`shell-bottom-area-panel-${tab.id}`}
+                      onClick={() => onSelectBottomAreaTab(tab.id)}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <div
+                id={`shell-bottom-area-panel-${activeBottomAreaTabId}`}
+                className="shell-bottom-area-content"
+                role="tabpanel"
+                aria-labelledby={`shell-bottom-area-tab-${activeBottomAreaTabId}`}
+              >
+                {bottomArea}
+              </div>
             </div>
           </main>
           <div className="shell-right-area-slot" hidden={!isRightAreaOpen}>

@@ -104,6 +104,31 @@ describe("AppShellPreview", () => {
     expect(container.querySelector(".shell-bottom-area")).toBeTruthy();
   });
 
+  it("switches bottom-area tabs and keeps sender input tabs at the bottom", () => {
+    const { container } = render(<AppShellPreview />);
+
+    toggleBottomAreaFromViewMenu();
+
+    const bottomTabs = screen.getByRole("tablist", { name: "Bottom area tabs" });
+    expect(
+      Array.from(bottomTabs.querySelectorAll('[role="tab"]')).map((tab) => tab.textContent),
+    ).toEqual(["Sender", "Terminal"]);
+    expect(screen.getByRole("tab", { name: "Sender" }).getAttribute("aria-selected")).toBe("true");
+
+    const sender = container.querySelector(".shell-text-sender");
+    expect(sender?.lastElementChild?.classList.contains("shell-text-sender-tabs-row")).toBe(true);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Terminal" }));
+    expect(screen.getByRole("tab", { name: "Terminal" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
+    expect(screen.getByRole("region", { name: "Bottom terminal" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Global text sender" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Sender" }));
+    expect(screen.getByRole("region", { name: "Global text sender" })).toBeTruthy();
+  });
+
   it("switches the right sidebar between command history and Git", () => {
     render(<AppShellPreview />);
 

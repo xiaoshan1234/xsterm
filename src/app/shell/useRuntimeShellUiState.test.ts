@@ -55,4 +55,17 @@ describe("useRuntimeShellUiState", () => {
     expect(result.current.isRightAreaOpen).toBe(false);
     expect(result.current.isBottomAreaOpen).toBe(false);
   });
+
+  it("tracks the selected bottom-area tab", () => {
+    const { result } = renderHook(() => useRuntimeShellUiState([]));
+
+    expect(result.current.activeBottomAreaTabId).toBe("sender");
+
+    act(() => result.current.setActiveBottomAreaTabId("bottom-terminal"));
+    expect(result.current.activeBottomAreaTabId).toBe("bottom-terminal");
+
+    act(() => result.current.openBottomArea());
+    expect(result.current.isBottomAreaOpen).toBe(true);
+    expect(result.current.activeBottomAreaTabId).toBe("sender");
+  });
 });

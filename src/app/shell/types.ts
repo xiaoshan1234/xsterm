@@ -19,6 +19,18 @@ export const TOOL_ORDER: readonly ToolId[] = [
   "bookmarks",
 ];
 
+export type BottomAreaTabId = "sender" | "bottom-terminal";
+
+export interface BottomAreaTab {
+  id: BottomAreaTabId;
+  label: string;
+}
+
+export const BOTTOM_AREA_TABS: readonly BottomAreaTab[] = [
+  { id: "sender", label: "Sender" },
+  { id: "bottom-terminal", label: "Terminal" },
+];
+
 export type PreviewDialogId =
   | "create-terminal"
   | "create-tmux"

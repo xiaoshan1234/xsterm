@@ -4,7 +4,7 @@ import { AppShell, type AppShellProps } from "./AppShell";
 import { useTerminalRuntime } from "../../features/terminal";
 import { TerminalViewportProvider, useTerminalViewport } from "../../features/terminal-surface";
 import { GlobalTextSender, type TextSenderInsertRequest } from "../../features/command-sender";
-import { TOOL_TITLES } from "./types";
+import { BOTTOM_AREA_TABS, TOOL_TITLES } from "./types";
 import { RuntimeOverlays } from "./RuntimeOverlays";
 import { useKeybindingDispatcher } from "../application/keybindings";
 import { useShellModel } from "../application/shellModel/useShellModel";
@@ -23,6 +23,7 @@ import { CommandHistoryPanel } from "../../features/command-notes";
 import { GitTreePanel } from "../../features/git-tree";
 import { RightSidebar } from "./RightSidebar";
 import { useFileOpenAction } from "../application/fileOpening/useFileOpenAction";
+import { BottomTerminalPanel } from "./BottomTerminalPanel";
 
 type RuntimeAppShellProps = Omit<
   AppShellProps,
@@ -171,7 +172,7 @@ export function AppShellRuntime() {
         id: nextTextSenderInsertRequestIdRef.current,
         text: command,
       });
-      openBottomArea();
+      openBottomArea("sender");
     },
     [openBottomArea],
   );
@@ -274,21 +275,28 @@ export function AppShellRuntime() {
             }
             onInsertCommandNote={insertCommandNote}
             bottomArea={
-              <GlobalTextSender
-                targets={textSenderTargets}
-                selectedTargetId={shellUi.selectedTargetKey}
-                onSelectTarget={shellUi.setSelectedTargetKey}
-                onSend={sendTextToTarget}
-                insertRequest={textSenderInsertRequest}
-                onInsertRequestHandled={clearTextSenderInsertRequest}
-              />
+              shellUi.activeBottomAreaTabId === "sender" ? (
+                <GlobalTextSender
+                  targets={textSenderTargets}
+                  selectedTargetId={shellUi.selectedTargetKey}
+                  onSelectTarget={shellUi.setSelectedTargetKey}
+                  onSend={sendTextToTarget}
+                  insertRequest={textSenderInsertRequest}
+                  onInsertRequestHandled={clearTextSenderInsertRequest}
+                />
+              ) : (
+                <BottomTerminalPanel />
+              )
             }
+            bottomAreaTabs={BOTTOM_AREA_TABS}
+            activeBottomAreaTabId={shellUi.activeBottomAreaTabId}
             overlay={overlays}
             runtimeStatus={runtimeStatus}
             isRightAreaOpen={shellUi.isRightAreaOpen}
             isBottomAreaOpen={shellUi.isBottomAreaOpen}
             isInteractionBlocked={overlayController.error !== null}
             onSelectTool={shellUi.toggleTool}
+            onSelectBottomAreaTab={shellUi.setActiveBottomAreaTabId}
             onOpenSettings={() => overlayController.openDialog({ kind: "settings" })}
           />
         </TerminalViewportProvider>

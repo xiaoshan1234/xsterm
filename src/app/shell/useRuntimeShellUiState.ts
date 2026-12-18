@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TOOL_ORDER, type ToolId } from "./types";
+import { TOOL_ORDER, type BottomAreaTabId, type ToolId } from "./types";
 
 export function useRuntimeShellUiState(paneTargetKeys: readonly string[]) {
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
   const [isRightAreaOpen, setIsRightAreaOpen] = useState(true);
   const [isBottomAreaOpen, setIsBottomAreaOpen] = useState(false);
+  const [activeBottomAreaTabId, setActiveBottomAreaTabId] = useState<BottomAreaTabId>("sender");
   const [selectedTargetKey, setSelectedTargetKey] = useState("");
   const lastToolRef = useRef<ToolId>("terminal-manager");
 
@@ -51,7 +52,8 @@ export function useRuntimeShellUiState(paneTargetKeys: readonly string[]) {
   const toggleBottomArea = useCallback(() => {
     setIsBottomAreaOpen((current) => !current);
   }, []);
-  const openBottomArea = useCallback(() => {
+  const openBottomArea = useCallback((tabId: BottomAreaTabId = "sender") => {
+    setActiveBottomAreaTabId(tabId);
     setIsBottomAreaOpen(true);
   }, []);
   const toggleRightArea = useCallback(() => {
@@ -59,12 +61,14 @@ export function useRuntimeShellUiState(paneTargetKeys: readonly string[]) {
   }, []);
 
   return {
+    activeBottomAreaTabId,
     activeTool,
     cycleTool,
     isBottomAreaOpen,
     isRightAreaOpen,
     openBottomArea,
     selectedTargetKey,
+    setActiveBottomAreaTabId,
     setSelectedTargetKey,
     toggleToolPanel,
     toggleBottomArea,
