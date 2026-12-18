@@ -1,5 +1,5 @@
-import packageInfo from "../../../package.json";
 import { Dialog } from "../../shared/ui/Dialog";
+import { APP_BUILD_INFO } from "../buildInfo";
 import { openExternalUrl } from "../application/openExternalUrl";
 
 export type HelpDialogId = "version" | "update" | "license";
@@ -71,7 +71,8 @@ export function HelpDialog({ activeDialog, onClose }: HelpDialogProps) {
       {activeDialog === "version" && (
         <div className="shell-help-summary">
           <strong>XSTerm</strong>
-          <span>Version {packageInfo.version}</span>
+          <span>Version {APP_BUILD_INFO.version}</span>
+          <span>Commit {APP_BUILD_INFO.commitHash}</span>
           <p className="shell-dialog-copy">
             A terminal workspace for local shells, SSH, and tmux control mode.
           </p>
@@ -79,7 +80,7 @@ export function HelpDialog({ activeDialog, onClose }: HelpDialogProps) {
       )}
       {activeDialog === "update" && (
         <div className="shell-help-summary">
-          <span>Current version: {packageInfo.version}</span>
+          <span>Current version: {APP_BUILD_INFO.version}</span>
           <p className="shell-dialog-copy">
             Open the GitHub Releases page to check for and download a newer version.
           </p>

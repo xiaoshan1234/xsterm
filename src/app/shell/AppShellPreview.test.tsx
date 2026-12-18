@@ -61,6 +61,7 @@ describe("AppShellPreview", () => {
 
     expect(screen.getByRole("heading", { name: "Version" })).toBeTruthy();
     expect(screen.getByText("Version 0.3.1")).toBeTruthy();
+    expect(screen.getByText("Commit abc1234")).toBeTruthy();
   });
 
   it("opens the update dialog from Help", () => {
