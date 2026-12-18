@@ -6,7 +6,8 @@
   min-height: 0;
   flex-shrink: 0;
   flex-direction: column;
-  border-left: 1px solid var(--hairline);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
   background: var(--canvas-soft);
 }
 
@@ -15,6 +16,7 @@
   align-items: stretch;
   flex-shrink: 0;
   height: 36px;
+  border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;
   border-bottom: 1px solid var(--hairline);
   background: var(--canvas);
 }
@@ -73,6 +75,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  border-radius: 0 0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px);
 }
 
 .shell-right-sidebar-resizer {

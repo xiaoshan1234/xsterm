@@ -5,7 +5,6 @@
   display: flex;
   align-items: center;
   background: var(--canvas);
-  border-bottom: 1px solid var(--hairline);
   height: 28px;
   line-height: 28px;
   flex-shrink: 0;
