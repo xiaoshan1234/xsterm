@@ -13,6 +13,7 @@ export function FindPanel({ terminalId }: FindPanelProps) {
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<{ activeIndex: number; total: number } | null>(null);
   const isTuiMode = terminalId !== undefined && isAlternateScreen(terminalId);
+  const isUnavailable = terminalId === undefined || isTuiMode;
 
   useEffect(() => {
     if (terminalId === undefined || !query || isTuiMode) {
@@ -63,12 +64,18 @@ export function FindPanel({ terminalId }: FindPanelProps) {
         <p>Search the visible terminal and scrollback history.</p>
       </div>
 
-      <div className={`find-panel__search${isTuiMode ? " find-panel__search--disabled" : ""}`}>
+      <div className={`find-panel__search${isUnavailable ? " find-panel__search--disabled" : ""}`}>
         <SearchIcon size={16} />
         <input
           type="search"
           value={query}
-          placeholder={isTuiMode ? "Not available in TUI" : "Find text…"}
+          placeholder={
+            isTuiMode
+              ? "Not available in TUI"
+              : terminalId === undefined
+                ? "No active terminal"
+                : "Find text…"
+          }
           aria-label="Find in active terminal"
           disabled={terminalId === undefined || isTuiMode}
           autoFocus
@@ -113,7 +120,7 @@ export function FindPanel({ terminalId }: FindPanelProps) {
 
       <div
         className={`find-panel__status${
-          isTuiMode || result?.total === 0 ? " find-panel__status--muted" : ""
+          isUnavailable || result?.total === 0 ? " find-panel__status--muted" : ""
         }`}
         role="status"
       >

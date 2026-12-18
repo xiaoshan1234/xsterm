@@ -44,6 +44,20 @@ function Harness({
 }
 
 describe("FindPanel", () => {
+  it("shows a clear empty state when no terminal is active", () => {
+    render(
+      <TerminalViewportProvider>
+        <FindPanel />
+      </TerminalViewportProvider>,
+    );
+
+    const searchbox = screen.getByRole("searchbox", { name: "Find in active terminal" });
+    expect((searchbox as HTMLInputElement).disabled).toBe(true);
+    expect((searchbox as HTMLInputElement).placeholder).toBe("No active terminal");
+    expect(screen.getByRole("status").textContent).toBe("No active terminal");
+    expect(screen.getByText("Search the visible terminal and scrollback history.")).toBeTruthy();
+  });
+
   it("searches the active terminal and reports match position", async () => {
     vi.useFakeTimers();
     const onSearch = vi.fn(() => ({ activeIndex: 0, total: 2 }));
