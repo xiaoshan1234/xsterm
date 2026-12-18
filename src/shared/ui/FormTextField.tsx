@@ -27,6 +27,7 @@ export function FormTextField({
     <FormField label={label}>
       <input
         type={type}
+        aria-label={label}
         placeholder={placeholder}
         value={value ?? ""}
         onChange={handleChange}

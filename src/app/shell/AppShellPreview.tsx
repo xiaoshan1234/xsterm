@@ -64,6 +64,8 @@ const PREVIEW_RUNTIME_STATUS: ShellStatusViewData = {
 const PREVIEW_SESSION_PREFERENCES: SessionPreferencesContextType = {
   globalLocalEcho: false,
   setGlobalLocalEcho: () => undefined,
+  fileOpenPrograms: { image: "", text: "", video: "" },
+  updateFileOpenProgram: () => undefined,
   keybindings: getDefaultKeybindings(),
   updateKeybinding: () => undefined,
   resetKeybinding: () => undefined,

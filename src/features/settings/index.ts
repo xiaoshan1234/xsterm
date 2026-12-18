@@ -1,6 +1,8 @@
 export {
+  loadFileOpenPrograms,
   loadGlobalLocalEcho,
   loadKeybindingsOverrides,
+  persistFileOpenPrograms,
   persistGlobalLocalEcho,
   persistKeybindingsOverrides,
 } from "./persistence/settingsStorage";

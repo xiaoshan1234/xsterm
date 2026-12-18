@@ -130,6 +130,12 @@ button.file-browser-row:hover {
   color: var(--ink);
 }
 
+.file-browser-row--selected {
+  border-color: var(--hairline-strong);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
 .file-browser-row-icon {
   flex: 0 0 auto;
   color: var(--muted);

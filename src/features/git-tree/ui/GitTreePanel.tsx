@@ -8,6 +8,7 @@ import "./GitTreePanel.css";
 interface GitTreePanelProps {
   terminalId?: TerminalId;
   loadTree?: GitTreeLoader;
+  onOpenFile?: (absolutePath: string) => Promise<void>;
 }
 
 type GitTreeNode =
@@ -45,10 +46,12 @@ const STATUS_TITLES: Readonly<Record<GitFileStatus, string>> = {
 export function GitTreePanel({
   terminalId,
   loadTree = gitTreeActions.getSessionGitTree,
+  onOpenFile,
 }: GitTreePanelProps) {
   const [snapshot, setSnapshot] = useState<GitTreeSnapshot | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [openingFilePath, setOpeningFilePath] = useState<string | null>(null);
   const [expandedDirectoryPaths, setExpandedDirectoryPaths] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
@@ -102,6 +105,19 @@ export function GitTreePanel({
     });
   };
 
+  const handleOpenFile = async (relativePath: string) => {
+    if (!snapshot || !onOpenFile || openingFilePath !== null) return;
+    setOpeningFilePath(relativePath);
+    setErrorMessage(null);
+    try {
+      await onOpenFile(resolveGitFilePath(snapshot.rootPath, relativePath));
+    } catch (cause) {
+      setErrorMessage(toErrorMessage(cause));
+    } finally {
+      setOpeningFilePath(null);
+    }
+  };
+
   if (terminalId === undefined) {
     return <p className="git-tree-empty">No active terminal.</p>;
   }
@@ -151,7 +167,9 @@ export function GitTreePanel({
                 node={node}
                 depth={0}
                 expandedDirectoryPaths={expandedDirectoryPaths}
+                openingFilePath={openingFilePath}
                 onToggleDirectory={toggleDirectory}
+                onOpenFile={onOpenFile ? (path) => void handleOpenFile(path) : undefined}
               />
             ))}
           </div>
@@ -169,25 +187,38 @@ interface GitTreeNodeViewProps {
   node: GitTreeNode;
   depth: number;
   expandedDirectoryPaths: ReadonlySet<string>;
+  openingFilePath: string | null;
   onToggleDirectory: (path: string) => void;
+  onOpenFile?: (path: string) => void;
 }
 
 function GitTreeNodeView({
   node,
   depth,
   expandedDirectoryPaths,
+  openingFilePath,
   onToggleDirectory,
+  onOpenFile,
 }: GitTreeNodeViewProps) {
   const rowStyle = { paddingInlineStart: `${8 + depth * 14}px` };
 
   if (node.kind === "file") {
     return (
       <div
-        className="git-tree-row git-tree-row--file"
+        className={`git-tree-row git-tree-row--file${onOpenFile ? " git-tree-row--openable" : ""}`}
         role="treeitem"
         aria-level={depth + 1}
-        title={node.path}
+        aria-busy={openingFilePath === node.path}
+        tabIndex={0}
+        title={onOpenFile ? `${node.path} — Double-click to open` : node.path}
         style={rowStyle}
+        onDoubleClick={() => onOpenFile?.(node.path)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && onOpenFile) {
+            event.preventDefault();
+            onOpenFile(node.path);
+          }
+        }}
       >
         <FileIcon size={14} className="git-tree-file-icon" />
         <span className="git-tree-node-name">{node.name}</span>
@@ -228,13 +259,22 @@ function GitTreeNodeView({
               node={child}
               depth={depth + 1}
               expandedDirectoryPaths={expandedDirectoryPaths}
+              openingFilePath={openingFilePath}
               onToggleDirectory={onToggleDirectory}
+              onOpenFile={onOpenFile}
             />
           ))}
         </div>
       )}
     </div>
   );
+}
+
+function resolveGitFilePath(rootPath: string, relativePath: string): string {
+  const pathSeparator = rootPath.includes("\\") ? "\\" : "/";
+  const normalizedRoot = rootPath.replace(/[\\/]+$/, "");
+  const normalizedRelativePath = relativePath.replace(/[\\/]+/g, pathSeparator);
+  return `${normalizedRoot}${pathSeparator}${normalizedRelativePath}`;
 }
 
 function buildGitTree(files: readonly GitTreeFile[]): GitTreeNode[] {

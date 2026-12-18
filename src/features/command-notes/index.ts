@@ -2,6 +2,8 @@ export {
   COMMAND_NOTES_SCHEMA_VERSION,
   DEFAULT_COMMAND_NOTE_GROUP_ID,
   DEFAULT_COMMAND_NOTE_GROUP_NAME,
+  MAX_COMMAND_HISTORY_ENTRIES,
+  type CommandHistoryEntry,
   type CommandNote,
   type CommandNoteGroup,
   type CommandNotesContextValue,
@@ -21,3 +23,4 @@ export {
   type CommandNotesStateController,
 } from "./state/useCommandNotesState";
 export { CommandNotesPanel } from "./ui/CommandNotesPanel";
+export { CommandHistoryPanel } from "./ui/CommandHistoryPanel";

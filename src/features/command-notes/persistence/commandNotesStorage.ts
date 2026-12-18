@@ -3,10 +3,12 @@ import {
   COMMAND_NOTES_SCHEMA_VERSION,
   DEFAULT_COMMAND_NOTE_GROUP_ID,
   DEFAULT_COMMAND_NOTE_GROUP_NAME,
+  MAX_COMMAND_HISTORY_ENTRIES,
   createEmptyCommandNotesData,
   normalizeCommandNoteText,
   type CommandNote,
   type CommandNoteGroup,
+  type CommandHistoryEntry,
   type CommandNotesData,
 } from "../contracts";
 
@@ -23,6 +25,7 @@ export async function persistCommandNotesStrict(data: CommandNotesData): Promise
     version: COMMAND_NOTES_SCHEMA_VERSION,
     groups: data.groups.map((group) => ({ ...group })),
     notes: data.notes.map((note) => ({ ...note })),
+    history: data.history.map((entry) => ({ ...entry })),
   });
 }
 
@@ -67,11 +70,34 @@ export function parseCommandNotesData(raw: unknown): CommandNotesData {
     noteIds.add(id);
     notes.push({ id, command, groupId });
   }
+  const history: CommandHistoryEntry[] = [];
+  const historyCommands = new Set<string>();
+  if (Array.isArray(raw.history)) {
+    for (const rawEntry of raw.history) {
+      if (history.length >= MAX_COMMAND_HISTORY_ENTRIES) break;
+      if (!isRecord(rawEntry) || typeof rawEntry.id !== "string") continue;
+      const id = rawEntry.id.trim();
+      const command =
+        typeof rawEntry.command === "string" ? normalizeCommandNoteText(rawEntry.command) : null;
+      const lastUsedAt =
+        typeof rawEntry.lastUsedAt === "number" && Number.isFinite(rawEntry.lastUsedAt)
+          ? Math.max(0, Math.trunc(rawEntry.lastUsedAt))
+          : 0;
+      const useCount =
+        typeof rawEntry.useCount === "number" && Number.isFinite(rawEntry.useCount)
+          ? Math.max(1, Math.trunc(rawEntry.useCount))
+          : 1;
+      if (!id || !command || historyCommands.has(command)) continue;
+      historyCommands.add(command);
+      history.push({ id, command, lastUsedAt, useCount });
+    }
+  }
 
   return {
     version: COMMAND_NOTES_SCHEMA_VERSION,
     groups,
     notes,
+    history,
   };
 }
 

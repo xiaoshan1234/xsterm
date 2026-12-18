@@ -1,5 +1,6 @@
 //! Session registry: the single source of truth for live terminal sessions.
 
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
@@ -7,7 +8,10 @@ use dashmap::{mapref::entry::Entry, DashMap};
 use russh_sftp::client::SftpSession;
 
 use crate::connect::event_emitter::EventEmitter;
-use crate::connect::files::{list_local_directory, list_sftp_directory, open_sftp_session};
+use crate::connect::files::{
+    download_sftp_file, list_local_directory, list_sftp_directory, open_sftp_session,
+    resolve_local_file_path,
+};
 use crate::connect::git::load_local_git_tree;
 use crate::connect::local::create_local_terminal;
 use crate::connect::ssh::create_ssh_terminal;
@@ -470,6 +474,38 @@ impl TerminalRegistry {
         }
     }
 
+    pub(crate) async fn resolve_session_file_path(
+        &self,
+        id: u32,
+        requested_path: &str,
+    ) -> Result<PathBuf, String> {
+        let session = self.get(id)?;
+        match &session.info.kind {
+            TerminalKind::Local { cwd, .. } => resolve_local_file_path(requested_path, cwd),
+            TerminalKind::Ssh { .. } => {
+                let config = session
+                    .ssh_config
+                    .as_ref()
+                    .ok_or_else(|| "SSH session has no connection configuration".to_string())?;
+                self.download_sftp_file_for_session(id, config, requested_path)
+                    .await
+            }
+            TerminalKind::TmuxPane { .. } => {
+                if let TerminalTransport::TmuxPane { control, .. } = &session.transport {
+                    if let Some(config) = control.ssh_config() {
+                        return self
+                            .download_sftp_file_for_session(id, &config, requested_path)
+                            .await;
+                    }
+                }
+                Err("Opening files is unavailable for local tmux panes".to_string())
+            }
+            TerminalKind::Wsl { .. } => {
+                Err("Opening files is not yet available for WSL sessions".to_string())
+            }
+        }
+    }
+
     async fn list_sftp_directory_for_session(
         &self,
         id: u32,
@@ -491,6 +527,29 @@ impl TerminalRegistry {
         let listing_result = list_sftp_directory(&sftp_session, requested_path).await;
         self.sftp_sessions.insert(id, sftp_session);
         listing_result
+    }
+
+    async fn download_sftp_file_for_session(
+        &self,
+        id: u32,
+        config: &SshConfig,
+        remote_path: &str,
+    ) -> Result<PathBuf, String> {
+        if let Some(sftp_session) = self
+            .sftp_sessions
+            .get(&id)
+            .map(|entry| Arc::clone(entry.value()))
+        {
+            if let Ok(local_path) = download_sftp_file(&sftp_session, remote_path, id).await {
+                return Ok(local_path);
+            }
+            self.remove_sftp_session(id);
+        }
+
+        let sftp_session = Arc::new(open_sftp_session(config).await?);
+        let local_path = download_sftp_file(&sftp_session, remote_path, id).await?;
+        self.sftp_sessions.insert(id, sftp_session);
+        Ok(local_path)
     }
 
     fn remove_sftp_session(&self, id: u32) {

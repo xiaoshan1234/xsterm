@@ -141,6 +141,20 @@ button.git-tree-row:hover {
   color: var(--ink);
 }
 
+.git-tree-row--file:hover {
+  background: var(--bg-hover);
+  color: var(--ink);
+}
+
+.git-tree-row--openable {
+  cursor: pointer;
+}
+
+.git-tree-row--file:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
 .git-tree-chevron {
   display: inline-flex;
   flex: 0 0 auto;

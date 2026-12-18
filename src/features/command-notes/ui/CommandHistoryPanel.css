@@ -1,0 +1,125 @@
+.command-history-panel {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.command-history-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  flex-shrink: 0;
+  padding: var(--space-xs);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--canvas-soft);
+}
+
+.command-history-panel-summary {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.command-history-panel-summary strong {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.command-history-panel-summary span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.command-history-panel-clear {
+  flex-shrink: 0;
+  padding: 4px 7px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.command-history-panel-clear:hover:not(:disabled) {
+  border-color: var(--hairline-strong);
+  background: var(--bg-hover);
+  color: var(--ink);
+}
+
+.command-history-panel-clear:disabled {
+  color: var(--muted-soft);
+  cursor: default;
+}
+
+.command-history-panel-scroll {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-xs);
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+.command-history-panel-list {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.command-history-panel-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 5px var(--space-xs);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.command-history-panel-row:hover,
+.command-history-panel-row:focus-visible {
+  border-color: var(--hairline-strong);
+  outline: none;
+  background: var(--accent-soft);
+}
+
+.command-history-panel-row code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-history-panel-count {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.command-history-panel-empty {
+  margin: 0;
+  padding: var(--space-sm);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}

@@ -11,6 +11,7 @@ afterEach(cleanup);
 describe("FileBrowserPanel", () => {
   it("shows the active local path and opens a folder", async () => {
     const terminalId = createTerminalId(7);
+    const onOpenFile = vi.fn(async () => undefined);
     const loadDirectory = vi.fn<DirectoryLoader>(async (_terminalId, path) => {
       if (path === "C:\\work\\src") {
         return {
@@ -43,7 +44,13 @@ describe("FileBrowserPanel", () => {
       };
     });
 
-    render(<FileBrowserPanel terminalId={terminalId} loadDirectory={loadDirectory} />);
+    render(
+      <FileBrowserPanel
+        terminalId={terminalId}
+        loadDirectory={loadDirectory}
+        onOpenFile={onOpenFile}
+      />,
+    );
 
     expect(await screen.findByRole("button", { name: "src" })).toBeTruthy();
     expect(screen.getByText("LOCAL")).toBeTruthy();
@@ -54,6 +61,9 @@ describe("FileBrowserPanel", () => {
     expect(await screen.findByText("main.ts")).toBeTruthy();
     expect(screen.getByText("2.0 KB")).toBeTruthy();
     expect(loadDirectory).toHaveBeenLastCalledWith(terminalId, "C:\\work\\src");
+
+    fireEvent.doubleClick(screen.getByText("main.ts"));
+    expect(onOpenFile).toHaveBeenCalledWith("C:\\work\\src\\main.ts");
   });
 
   it("labels remote listings as SFTP and exposes failures", async () => {

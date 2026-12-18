@@ -1,10 +1,18 @@
 import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import {
+  DEFAULT_FILE_OPEN_PROGRAMS,
+  type FileOpenCategory,
+  type FileOpenPrograms,
+} from "../../file-opening";
 import { resolveKeybindings } from "../keybindings/keybindingResolution";
 import type { KeybindingActionId, KeybindingEntry } from "../keybindings/keybindingContracts";
 
 export interface TerminalPreferencesState {
   globalLocalEcho: boolean;
   setGlobalLocalEcho: Dispatch<SetStateAction<boolean>>;
+  fileOpenPrograms: FileOpenPrograms;
+  setFileOpenPrograms: Dispatch<SetStateAction<FileOpenPrograms>>;
+  updateFileOpenProgram: (category: FileOpenCategory, program: string) => void;
   sessionLocalEchoOverrides: Map<number, boolean>;
   getEffectiveLocalEcho: (terminalId: number) => boolean;
   keybindingsOverrides: KeybindingEntry[];
@@ -17,6 +25,9 @@ export interface TerminalPreferencesState {
 
 export function useTerminalPreferencesState(): TerminalPreferencesState {
   const [globalLocalEcho, setGlobalLocalEcho] = useState(false);
+  const [fileOpenPrograms, setFileOpenPrograms] = useState<FileOpenPrograms>(() => ({
+    ...DEFAULT_FILE_OPEN_PROGRAMS,
+  }));
   const [sessionLocalEchoOverrides] = useState<Map<number, boolean>>(new Map());
   const [keybindingsOverrides, setKeybindingsOverrides] = useState<KeybindingEntry[]>([]);
 
@@ -49,10 +60,16 @@ export function useTerminalPreferencesState(): TerminalPreferencesState {
   const resetAllKeybindings = useCallback(() => {
     setKeybindingsOverrides([]);
   }, []);
+  const updateFileOpenProgram = useCallback((category: FileOpenCategory, program: string) => {
+    setFileOpenPrograms((current) => ({ ...current, [category]: program }));
+  }, []);
 
   return {
     globalLocalEcho,
     setGlobalLocalEcho,
+    fileOpenPrograms,
+    setFileOpenPrograms,
+    updateFileOpenProgram,
     sessionLocalEchoOverrides,
     getEffectiveLocalEcho,
     keybindingsOverrides,

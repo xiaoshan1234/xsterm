@@ -2,6 +2,7 @@ import type { ToolId } from "./types";
 import type { TerminalId } from "../../models";
 import { CommandNotesPanel } from "../../features/command-notes";
 import { FileBrowserPanel } from "../../features/files";
+import type { SessionFileOpener } from "../../features/file-opening";
 import type { TerminalManagerGroupViewData } from "../../features/terminal";
 import type { TmuxManagerGroupViewData } from "../../features/tmux";
 import type {
@@ -22,6 +23,7 @@ interface RuntimeToolPanelProps {
   workspaceManagerItems: readonly WorkspaceManagerItemViewData[];
   bookmarkItems: readonly BookmarkItemViewData[];
   activeTerminalId?: TerminalId;
+  onOpenFile: SessionFileOpener;
   onRemoveBookmark: (line: number) => void;
   onClearBookmarks: () => void;
   onCreateTerminal: () => void;
@@ -55,6 +57,7 @@ export function RuntimeToolPanel({
   workspaceManagerItems,
   bookmarkItems,
   activeTerminalId,
+  onOpenFile,
   onRemoveBookmark,
   onClearBookmarks,
   onCreateTerminal,
@@ -81,7 +84,16 @@ export function RuntimeToolPanel({
 }: RuntimeToolPanelProps) {
   switch (activeTool) {
     case "files":
-      return <FileBrowserPanel terminalId={activeTerminalId} />;
+      return (
+        <FileBrowserPanel
+          terminalId={activeTerminalId}
+          onOpenFile={
+            activeTerminalId === undefined
+              ? undefined
+              : (path) => onOpenFile(activeTerminalId, path)
+          }
+        />
+      );
     case "command-notes":
       return <CommandNotesPanel onInsert={onInsertCommandNote} />;
     case "find":

@@ -58,4 +58,22 @@ describe("useCommandNotesState", () => {
       { id: DEFAULT_COMMAND_NOTE_GROUP_ID, name: "Default" },
     ]);
   });
+
+  it("records automatic history with deduplication and usage counts", () => {
+    const { result } = renderHook(() => useCommandNotesState());
+
+    act(() => {
+      result.current.value.recordCommand("  git status  ");
+      result.current.value.recordCommand("npm test");
+      result.current.value.recordCommand("git status");
+    });
+
+    expect(result.current.data.history).toMatchObject([
+      { command: "git status", useCount: 2 },
+      { command: "npm test", useCount: 1 },
+    ]);
+
+    act(() => result.current.value.clearHistory());
+    expect(result.current.data.history).toEqual([]);
+  });
 });

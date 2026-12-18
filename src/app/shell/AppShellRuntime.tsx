@@ -19,9 +19,10 @@ import { useRuntimeOverlayController } from "./useRuntimeOverlayController";
 import { useRuntimeShellUiState } from "./useRuntimeShellUiState";
 import { BookmarkNavigationProvider } from "./bookmarkNavigation";
 import { HistoryIcon, GitBranchIcon } from "../../shared/icons/Icon";
-import { CommandNotesPanel } from "../../features/command-notes";
+import { CommandHistoryPanel } from "../../features/command-notes";
 import { GitTreePanel } from "../../features/git-tree";
 import { RightSidebar } from "./RightSidebar";
+import { useFileOpenAction } from "../application/fileOpening/useFileOpenAction";
 
 type RuntimeAppShellProps = Omit<
   AppShellProps,
@@ -32,6 +33,7 @@ type RuntimeAppShellProps = Omit<
 
 function RuntimeAppShell(props: RuntimeAppShellProps) {
   const { onInsertCommandNote, ...appShellProps } = props;
+  const openFile = useFileOpenAction();
   const { terminals } = useTerminalRuntime();
   const viewport = useTerminalViewport();
   const { runtimeStatus } = props;
@@ -107,13 +109,20 @@ function RuntimeAppShell(props: RuntimeAppShellProps) {
                 id: "command-history",
                 label: "History",
                 icon: <HistoryIcon size={15} />,
-                content: <CommandNotesPanel onInsert={onInsertCommandNote} />,
+                content: <CommandHistoryPanel onInsert={onInsertCommandNote} />,
               },
               {
                 id: "git-tree",
                 label: "Git",
                 icon: <GitBranchIcon size={15} />,
-                content: <GitTreePanel terminalId={runtimeStatus?.terminalId} />,
+                content: (
+                  <GitTreePanel
+                    terminalId={runtimeStatus?.terminalId}
+                    onOpenFile={
+                      runtimeStatus ? (path) => openFile(runtimeStatus.terminalId, path) : undefined
+                    }
+                  />
+                ),
               },
             ]}
           />

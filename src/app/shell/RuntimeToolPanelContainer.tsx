@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import { useFileOpenAction } from "../application/fileOpening/useFileOpenAction";
 import { DEFAULT_GROUP_ID, tmuxSessionKey } from "../../features/launch-config";
 import type { LaunchConfigId } from "../../models";
 import type { ShellModel } from "../application/shellModel/useShellModel";
@@ -24,6 +25,7 @@ export function RuntimeToolPanelContainer({
   onError,
   onInsertCommandNote,
 }: RuntimeToolPanelContainerProps) {
+  const openFile = useFileOpenAction();
   const {
     launchConfig,
     tmuxRuntime,
@@ -126,6 +128,7 @@ export function RuntimeToolPanelContainer({
       workspaceManagerItems={workspaceManagerItems}
       bookmarkItems={bookmarkItems}
       activeTerminalId={activeTerminal?.id}
+      onOpenFile={openFile}
       onRemoveBookmark={onRemoveBookmark}
       onClearBookmarks={onClearBookmarks}
       onCreateTerminal={() =>

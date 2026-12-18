@@ -13,11 +13,13 @@ import {
 } from "../../../features/terminal-surface";
 import { findMatchingKeybinding, useSessionPreferences } from "../../../features/settings";
 import type { KeyChord } from "../../../shared/keyboard";
+import { useCommandNotes } from "../../../features/command-notes";
 
 export function RuntimeTerminalSurfacePortsProvider({ children }: { children: ReactNode }) {
   const terminalRuntime = useTerminalRuntime();
   const { tmuxControllerErrors, dismissTmuxControllerError } = useTmuxRuntime();
   const { keybindings } = useSessionPreferences();
+  const { recordCommand } = useCommandNotes();
   const terminalsRef = useRef(terminalRuntime.terminals);
 
   useEffect(() => {
@@ -41,6 +43,10 @@ export function RuntimeTerminalSurfacePortsProvider({ children }: { children: Re
       return binding ? (binding.actionId as TerminalKeyActionId) : undefined;
     },
     [keybindings],
+  );
+  const recordTerminalCommand = useCallback(
+    (_terminalId: number, command: string) => recordCommand(command),
+    [recordCommand],
   );
 
   const ports = useMemo<TerminalSurfacePorts>(
@@ -76,6 +82,9 @@ export function RuntimeTerminalSurfacePortsProvider({ children }: { children: Re
         shouldBlockAppChord,
         resolveTerminalAction,
       },
+      history: {
+        recordCommand: recordTerminalCommand,
+      },
     }),
     [
       dismissTmuxControllerError,
@@ -92,6 +101,7 @@ export function RuntimeTerminalSurfacePortsProvider({ children }: { children: Re
       tmuxControllerErrors,
       shouldBlockAppChord,
       resolveTerminalAction,
+      recordTerminalCommand,
     ],
   );
 

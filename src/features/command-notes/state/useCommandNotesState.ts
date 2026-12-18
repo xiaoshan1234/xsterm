@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import {
   DEFAULT_COMMAND_NOTE_GROUP_ID,
+  MAX_COMMAND_HISTORY_ENTRIES,
   createEmptyCommandNotesData,
   normalizeCommandNoteText,
   type CommandNotesContextValue,
@@ -86,23 +87,69 @@ export function useCommandNotesState(): CommandNotesStateController {
     });
   }, []);
 
+  const recordCommand = useCallback((command: string) => {
+    const normalizedCommand = normalizeCommandNoteText(command);
+    if (!normalizedCommand) return;
+    const usedAt = Date.now();
+    setData((current) => {
+      const existingEntry = current.history.find((entry) => entry.command === normalizedCommand);
+      const nextEntry = existingEntry
+        ? {
+            ...existingEntry,
+            lastUsedAt: usedAt,
+            useCount: existingEntry.useCount + 1,
+          }
+        : {
+            id: createLocalId("history"),
+            command: normalizedCommand,
+            lastUsedAt: usedAt,
+            useCount: 1,
+          };
+      return {
+        ...current,
+        history: [
+          nextEntry,
+          ...current.history.filter((entry) => entry.command !== normalizedCommand),
+        ].slice(0, MAX_COMMAND_HISTORY_ENTRIES),
+      };
+    });
+  }, []);
+
+  const clearHistory = useCallback(() => {
+    setData((current) => ({ ...current, history: [] }));
+  }, []);
+
   const value = useMemo<CommandNotesContextValue>(
     () => ({
       groups: data.groups,
       notes: data.notes,
+      history: data.history,
       addNote,
       removeNote,
       moveNote,
       addGroup,
       removeGroup,
+      recordCommand,
+      clearHistory,
     }),
-    [addGroup, addNote, data.groups, data.notes, moveNote, removeGroup, removeNote],
+    [
+      addGroup,
+      addNote,
+      clearHistory,
+      data.groups,
+      data.history,
+      data.notes,
+      moveNote,
+      recordCommand,
+      removeGroup,
+      removeNote,
+    ],
   );
 
   return { data, setData, value };
 }
 
-function createLocalId(prefix: "note" | "group"): string {
+function createLocalId(prefix: "note" | "group" | "history"): string {
   if (
     typeof globalThis.crypto !== "undefined" &&
     typeof globalThis.crypto.randomUUID === "function"

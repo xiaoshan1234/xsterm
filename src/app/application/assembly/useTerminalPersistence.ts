@@ -9,6 +9,7 @@ import {
   type SettingsRepository,
   type KeybindingEntry,
 } from "../../../features/settings";
+import type { FileOpenPrograms } from "../../../features/file-opening";
 import {
   workspaceRepository as defaultWorkspaceRepository,
   type WorkspaceRepository,
@@ -33,10 +34,14 @@ interface UseApplicationPersistenceOptions {
   setKeybindingsOverrides: (
     value: KeybindingEntry[] | ((prev: KeybindingEntry[]) => KeybindingEntry[]),
   ) => void;
+  setFileOpenPrograms: (
+    value: FileOpenPrograms | ((prev: FileOpenPrograms) => FileOpenPrograms),
+  ) => void;
   savedConfigs: SavedTerminalConfig[];
   groups: TerminalGroup[];
   globalLocalEcho: boolean;
   keybindingsOverrides: KeybindingEntry[];
+  fileOpenPrograms: FileOpenPrograms;
   nextGroupId: number;
   launchConfigRepository?: LaunchConfigRepository;
   workspaceRepository?: WorkspaceRepository;
@@ -51,10 +56,12 @@ export function useTerminalPersistence({
   setSavedWindowConfigs,
   setGlobalLocalEcho,
   setKeybindingsOverrides,
+  setFileOpenPrograms,
   savedConfigs,
   groups,
   globalLocalEcho,
   keybindingsOverrides,
+  fileOpenPrograms,
   nextGroupId,
   launchConfigRepository: launchRepository = defaultLaunchConfigRepository,
   workspaceRepository: workspaceRepo = defaultWorkspaceRepository,
@@ -141,9 +148,10 @@ export function useTerminalPersistence({
     let isCancelled = false;
     const loadSettings = async () => {
       try {
-        const [savedGlobalEcho, savedKeybindings] = await Promise.all([
+        const [savedGlobalEcho, savedKeybindings, savedFileOpenPrograms] = await Promise.all([
           settingsRepo.loadGlobalLocalEcho(),
           settingsRepo.loadKeybindingsOverrides(),
+          settingsRepo.loadFileOpenPrograms(),
         ]);
         if (!isCancelled) {
           if (savedGlobalEcho !== undefined) {
@@ -151,6 +159,9 @@ export function useTerminalPersistence({
           }
           if (savedKeybindings !== undefined) {
             setKeybindingsOverrides(savedKeybindings);
+          }
+          if (savedFileOpenPrograms !== undefined) {
+            setFileOpenPrograms(savedFileOpenPrograms);
           }
         }
       } catch (e) {
@@ -166,7 +177,7 @@ export function useTerminalPersistence({
     return () => {
       isCancelled = true;
     };
-  }, [setGlobalLocalEcho, setKeybindingsOverrides, settingsRepo]);
+  }, [setFileOpenPrograms, setGlobalLocalEcho, setKeybindingsOverrides, settingsRepo]);
 
   useEffect(() => {
     if (!isSettingsLoaded) return;
@@ -181,6 +192,7 @@ export function useTerminalPersistence({
           await Promise.all([
             settingsRepo.persistGlobalLocalEcho(globalLocalEcho),
             settingsRepo.persistKeybindingsOverrides(keybindingsOverrides),
+            settingsRepo.persistFileOpenPrograms(fileOpenPrograms),
           ]);
         }
       } catch (e) {
@@ -193,7 +205,14 @@ export function useTerminalPersistence({
     return () => {
       cancelled = true;
     };
-  }, [globalLocalEcho, isSettingsLoaded, keybindingsOverrides, reportSaveError, settingsRepo]);
+  }, [
+    fileOpenPrograms,
+    globalLocalEcho,
+    isSettingsLoaded,
+    keybindingsOverrides,
+    reportSaveError,
+    settingsRepo,
+  ]);
 
   const clearSaveError = useCallback(() => {
     setSaveError(null);

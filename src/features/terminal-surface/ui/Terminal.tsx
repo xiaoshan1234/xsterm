@@ -25,6 +25,7 @@ import { PasteConfirmDialog } from "./PasteConfirmDialog";
 import { useTerminalSurfacePorts } from "../state/TerminalSurfacePortsContext";
 import { useTerminalViewport } from "../state/TerminalViewportContext";
 import { chordFromKeyboardEvent } from "../../../shared/keyboard";
+import { useCommandHistoryCapture } from "./useCommandHistoryCapture";
 import "@xterm/xterm/css/xterm.css";
 import "./Terminal.css";
 
@@ -128,6 +129,13 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
     clearBookmarks: clearBookmarksSession,
   } = surfacePorts.session;
   const { clipboard } = surfacePorts;
+  useCommandHistoryCapture({
+    termRef,
+    terminalId,
+    isActive,
+    isConnected,
+    recordCommand: surfacePorts.history.recordCommand,
+  });
   const { register: registerViewport, reportAlternateScreen } = useTerminalViewport();
   const searchStateRef = useRef<{
     query: string;

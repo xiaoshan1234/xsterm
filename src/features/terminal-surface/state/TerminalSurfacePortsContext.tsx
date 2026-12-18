@@ -44,6 +44,9 @@ export interface TerminalSurfacePorts {
     shouldBlockAppChord: (chord: KeyChord) => boolean;
     resolveTerminalAction: (chord: KeyChord) => TerminalKeyActionId | undefined;
   };
+  history: {
+    recordCommand: (terminalId: TerminalId, command: string) => void;
+  };
 }
 
 const TerminalSurfacePortsContext = createContext<TerminalSurfacePorts | null>(null);

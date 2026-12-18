@@ -12,7 +12,7 @@ export function SettingsDialog({ isOpen, onClose }: SettingsDialogProps) {
       isOpen={isOpen}
       onClose={onClose}
       title="Settings"
-      description="Customize the appearance, terminal behavior, and keyboard shortcuts."
+      description="Customize the appearance, terminal behavior, file opening programs, and keyboard shortcuts."
       size="large"
       className="settings-dialog"
     >

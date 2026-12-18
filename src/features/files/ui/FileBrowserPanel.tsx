@@ -8,16 +8,20 @@ import "./FileBrowserPanel.css";
 interface FileBrowserPanelProps {
   terminalId?: TerminalId;
   loadDirectory?: DirectoryLoader;
+  onOpenFile?: (path: string) => Promise<void>;
 }
 
 export function FileBrowserPanel({
   terminalId,
   loadDirectory = fileBrowserActions.listDirectory,
+  onOpenFile,
 }: FileBrowserPanelProps) {
   const [listing, setListing] = useState<FileDirectoryListing | null>(null);
   const [pathInput, setPathInput] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
+  const [openingFilePath, setOpeningFilePath] = useState<string | null>(null);
   const requestSequenceRef = useRef(0);
 
   const openDirectory = useCallback(
@@ -54,6 +58,19 @@ export function FileBrowserPanel({
     event.preventDefault();
     const selectedPath = pathInput.trim();
     void openDirectory(selectedPath || undefined);
+  };
+
+  const handleOpenFile = async (path: string) => {
+    if (!onOpenFile || openingFilePath !== null) return;
+    setOpeningFilePath(path);
+    setErrorMessage(null);
+    try {
+      await onOpenFile(path);
+    } catch (cause) {
+      setErrorMessage(toErrorMessage(cause));
+    } finally {
+      setOpeningFilePath(null);
+    }
   };
 
   if (terminalId === undefined) {
@@ -136,13 +153,29 @@ export function FileBrowserPanel({
               <span className="file-browser-row-name">{entry.name}</span>
             </button>
           ) : (
-            <div key={entry.path} className="file-browser-row" title={entry.path}>
+            <button
+              key={entry.path}
+              type="button"
+              className={`file-browser-row file-browser-row--file${
+                selectedFilePath === entry.path ? " file-browser-row--selected" : ""
+              }`}
+              title={onOpenFile ? `${entry.path} — Double-click to open` : entry.path}
+              aria-busy={openingFilePath === entry.path}
+              onClick={() => setSelectedFilePath(entry.path)}
+              onDoubleClick={() => void handleOpenFile(entry.path)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  void handleOpenFile(entry.path);
+                }
+              }}
+            >
               <FileIcon size={16} className="file-browser-row-icon" />
               <span className="file-browser-row-name">{entry.name}</span>
               {entry.size !== undefined && (
                 <span className="file-browser-row-size">{formatFileSize(entry.size)}</span>
               )}
-            </div>
+            </button>
           ),
         )}
       </div>

@@ -72,6 +72,8 @@ export function createTestApplication(options: CreateTestApplicationOptions = {}
   const preferences: SessionPreferencesContextType = {
     globalLocalEcho: false,
     setGlobalLocalEcho: () => undefined,
+    fileOpenPrograms: { image: "", text: "", video: "" },
+    updateFileOpenProgram: () => undefined,
     keybindings: getDefaultKeybindings(),
     updateKeybinding: () => undefined,
     resetKeybinding: () => undefined,
@@ -215,6 +217,9 @@ export function createTestApplication(options: CreateTestApplicationOptions = {}
       shouldBlockAppChord: () => false,
       resolveTerminalAction: () => undefined,
     },
+      history: {
+        recordCommand: () => undefined,
+      },
     ...options.terminalSurface,
   };
 

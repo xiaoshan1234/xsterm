@@ -8,6 +8,7 @@ describe("parseCommandNotesData", () => {
       version: 1,
       groups: [{ id: DEFAULT_COMMAND_NOTE_GROUP_ID, name: DEFAULT_COMMAND_NOTE_GROUP_NAME }],
       notes: [],
+      history: [],
     });
   });
 
@@ -25,6 +26,7 @@ describe("parseCommandNotesData", () => {
         { id: "note-2", command: "npm run build", groupId: "deploy" },
         { id: "note-3", command: "echo first\necho second", groupId: "default" },
       ],
+      history: [],
     });
 
     expect(parsed).toEqual({
@@ -37,6 +39,7 @@ describe("parseCommandNotesData", () => {
         { id: "note-1", command: "git status", groupId: DEFAULT_COMMAND_NOTE_GROUP_ID },
         { id: "note-2", command: "npm run build", groupId: "deploy" },
       ],
+      history: [],
     });
   });
 
@@ -54,5 +57,24 @@ describe("parseCommandNotesData", () => {
         groups: [],
       }),
     ).toThrow("Invalid command notes data");
+  });
+
+  it("restores automatic command history while ignoring invalid and duplicate entries", () => {
+    const parsed = parseCommandNotesData({
+      version: 1,
+      groups: [],
+      notes: [],
+      history: [
+        { id: "history-1", command: "git status", lastUsedAt: 100, useCount: 3 },
+        { id: "duplicate", command: " git status ", lastUsedAt: 200, useCount: 9 },
+        { id: "invalid", command: "   ", lastUsedAt: 300, useCount: 1 },
+        { id: "history-2", command: "npm test", lastUsedAt: 400, useCount: 0 },
+      ],
+    });
+
+    expect(parsed.history).toEqual([
+      { id: "history-1", command: "git status", lastUsedAt: 100, useCount: 3 },
+      { id: "history-2", command: "npm test", lastUsedAt: 400, useCount: 1 },
+    ]);
   });
 });

@@ -11,6 +11,7 @@ afterEach(cleanup);
 describe("GitTreePanel", () => {
   it("shows repository context and expands directories to file changes", async () => {
     const terminalId = createTerminalId(11);
+    const onOpenFile = vi.fn(async () => undefined);
     const loadTree = vi.fn<GitTreeLoader>(async () => ({
       repositoryName: "xsterm",
       rootPath: "C:\\work\\xsterm",
@@ -23,7 +24,7 @@ describe("GitTreePanel", () => {
       isTruncated: false,
     }));
 
-    render(<GitTreePanel terminalId={terminalId} loadTree={loadTree} />);
+    render(<GitTreePanel terminalId={terminalId} loadTree={loadTree} onOpenFile={onOpenFile} />);
 
     expect(await screen.findByText("xsterm")).toBeTruthy();
     expect(screen.getByText("main")).toBeTruthy();
@@ -35,6 +36,9 @@ describe("GitTreePanel", () => {
     expect(screen.getByText("main.ts")).toBeTruthy();
     expect(screen.getByText("M").getAttribute("title")).toBe("Modified");
     expect(loadTree).toHaveBeenCalledWith(terminalId);
+
+    fireEvent.doubleClick(screen.getByText("main.ts"));
+    expect(onOpenFile).toHaveBeenCalledWith("C:\\work\\xsterm\\src\\main.ts");
   });
 
   it("surfaces repository discovery failures and can retry", async () => {

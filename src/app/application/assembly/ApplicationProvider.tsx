@@ -42,10 +42,12 @@ export function ApplicationProvider({ children }: { children: ReactNode }) {
     setSavedWindowConfigs: state.workspace.setSavedWindowConfigs,
     setGlobalLocalEcho: state.preferences.setGlobalLocalEcho,
     setKeybindingsOverrides: state.preferences.setKeybindingsOverrides,
+    setFileOpenPrograms: state.preferences.setFileOpenPrograms,
     savedConfigs: state.launchConfig.savedConfigs,
     groups: state.launchConfig.groups,
     globalLocalEcho: state.preferences.globalLocalEcho,
     keybindingsOverrides: state.preferences.keybindingsOverrides,
+    fileOpenPrograms: state.preferences.fileOpenPrograms,
     nextGroupId: state.launchConfig.nextGroupId,
   });
   const actions = useTerminalActions({ state, persistence });
@@ -91,6 +93,8 @@ export function ApplicationProvider({ children }: { children: ReactNode }) {
     () => ({
       globalLocalEcho: state.preferences.globalLocalEcho,
       setGlobalLocalEcho: state.preferences.setGlobalLocalEcho,
+      fileOpenPrograms: state.preferences.fileOpenPrograms,
+      updateFileOpenProgram: state.preferences.updateFileOpenProgram,
       keybindings: state.preferences.keybindings,
       updateKeybinding: state.preferences.updateKeybinding,
       resetKeybinding: state.preferences.resetKeybinding,
@@ -98,10 +102,12 @@ export function ApplicationProvider({ children }: { children: ReactNode }) {
     }),
     [
       state.preferences.globalLocalEcho,
+      state.preferences.fileOpenPrograms,
       state.preferences.keybindings,
       state.preferences.resetAllKeybindings,
       state.preferences.resetKeybinding,
       state.preferences.setGlobalLocalEcho,
+      state.preferences.updateFileOpenProgram,
       state.preferences.updateKeybinding,
     ],
   );

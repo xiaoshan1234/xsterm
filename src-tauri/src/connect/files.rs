@@ -1,13 +1,18 @@
-use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use russh_sftp::client::SftpSession;
+use tokio::io::AsyncWriteExt;
 
 use crate::connect::ssh_exec::connect_authenticated_ssh;
 use crate::shared::files::{FileBrowserEntry, FileBrowserProtocol, FileDirectoryListing};
 use crate::shared::terminal::SshConfig;
 
 const MAX_DIRECTORY_ENTRIES: usize = 5_000;
+const OPEN_FILE_CACHE_DIRECTORY: &str = "xsterm-opened-files";
+const OPEN_FILE_CACHE_MAX_AGE: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
 pub(crate) fn list_local_directory(
     requested_path: Option<&str>,
@@ -125,6 +130,114 @@ pub(crate) async fn list_sftp_directory(
     })
 }
 
+pub(crate) fn resolve_local_file_path(
+    requested_path: &str,
+    fallback_directory: &str,
+) -> Result<PathBuf, String> {
+    let candidate = Path::new(requested_path);
+    let selected_path = if candidate.is_absolute() {
+        candidate.to_path_buf()
+    } else {
+        Path::new(fallback_directory).join(candidate)
+    };
+    let resolved_path = std::fs::canonicalize(&selected_path)
+        .map_err(|error| format!("failed to open file {requested_path}: {error}"))?;
+    let metadata = std::fs::metadata(&resolved_path)
+        .map_err(|error| format!("failed to inspect file {requested_path}: {error}"))?;
+    if !metadata.is_file() {
+        return Err(format!("not a file: {requested_path}"));
+    }
+    Ok(resolved_path)
+}
+
+pub(crate) async fn download_sftp_file(
+    sftp: &SftpSession,
+    remote_path: &str,
+    terminal_id: u32,
+) -> Result<PathBuf, String> {
+    let resolved_path = sftp
+        .canonicalize(remote_path)
+        .await
+        .map_err(|error| format!("failed to resolve remote file {remote_path}: {error}"))?;
+    let metadata = sftp
+        .metadata(&resolved_path)
+        .await
+        .map_err(|error| format!("failed to inspect remote file {remote_path}: {error}"))?;
+    if !metadata.is_regular() {
+        return Err(format!("not a remote file: {remote_path}"));
+    }
+
+    let local_path = build_open_file_cache_path(terminal_id, &resolved_path)?;
+    let mut remote_file = sftp
+        .open(&resolved_path)
+        .await
+        .map_err(|error| format!("failed to read remote file {remote_path}: {error}"))?;
+    let mut local_file = tokio::fs::File::create(&local_path)
+        .await
+        .map_err(|error| format!("failed to create temporary file: {error}"))?;
+    tokio::io::copy(&mut remote_file, &mut local_file)
+        .await
+        .map_err(|error| format!("failed to download remote file {remote_path}: {error}"))?;
+    local_file
+        .flush()
+        .await
+        .map_err(|error| format!("failed to finish temporary file: {error}"))?;
+    Ok(local_path)
+}
+
+fn build_open_file_cache_path(terminal_id: u32, remote_path: &str) -> Result<PathBuf, String> {
+    let cache_directory = std::env::temp_dir().join(OPEN_FILE_CACHE_DIRECTORY);
+    std::fs::create_dir_all(&cache_directory)
+        .map_err(|error| format!("failed to create temporary file directory: {error}"))?;
+    prune_open_file_cache(&cache_directory);
+
+    let normalized_remote_path = remote_path.replace('\\', "/");
+    let file_name = normalized_remote_path
+        .rsplit('/')
+        .next()
+        .filter(|name| !name.is_empty())
+        .unwrap_or("remote-file");
+    let sanitized_file_name: String = file_name
+        .chars()
+        .map(|character| {
+            if character.is_ascii_alphanumeric() || matches!(character, '.' | '-' | '_') {
+                character
+            } else {
+                '_'
+            }
+        })
+        .take(120)
+        .collect();
+    let mut hasher = DefaultHasher::new();
+    terminal_id.hash(&mut hasher);
+    remote_path.hash(&mut hasher);
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos()
+        .hash(&mut hasher);
+    Ok(cache_directory.join(format!("{:016x}-{sanitized_file_name}", hasher.finish())))
+}
+
+fn prune_open_file_cache(cache_directory: &Path) {
+    let Ok(entries) = std::fs::read_dir(cache_directory) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let Ok(metadata) = entry.metadata() else {
+            continue;
+        };
+        let is_expired = metadata
+            .modified()
+            .ok()
+            .and_then(|modified_at| modified_at.elapsed().ok())
+            .is_some_and(|age| age > OPEN_FILE_CACHE_MAX_AGE);
+        if metadata.is_file() && is_expired {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
 fn sort_entries(entries: &mut [FileBrowserEntry]) {
     entries.sort_by(|left, right| {
         right
@@ -157,7 +270,7 @@ fn remote_parent_path(path: &str) -> Option<String> {
 mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
-    use super::{list_local_directory, remote_parent_path};
+    use super::{list_local_directory, remote_parent_path, resolve_local_file_path};
 
     #[test]
     fn sorts_directories_before_files() {
@@ -186,5 +299,31 @@ mod tests {
         assert_eq!(remote_parent_path("/home/user"), Some("/home".to_string()));
         assert_eq!(remote_parent_path("/home"), Some("/".to_string()));
         assert_eq!(remote_parent_path("/"), None);
+    }
+
+    #[test]
+    fn resolves_files_for_opening_and_rejects_directories() {
+        let unique_suffix = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("clock should be after epoch")
+            .as_nanos();
+        let directory = std::env::temp_dir().join(format!(
+            "xsterm-file-open-{}-{unique_suffix}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&directory).expect("create temporary directory");
+        std::fs::write(directory.join("notes.txt"), b"notes").expect("create temporary file");
+
+        let resolved_file =
+            resolve_local_file_path("notes.txt", directory.to_string_lossy().as_ref())
+                .expect("resolve temporary file");
+        assert!(resolved_file.is_file());
+        assert_eq!(resolved_file.file_name().unwrap(), "notes.txt");
+
+        let directory_error = resolve_local_file_path(".", directory.to_string_lossy().as_ref())
+            .expect_err("reject directory");
+        assert!(directory_error.contains("not a file"));
+
+        std::fs::remove_dir_all(&directory).expect("remove temporary directory");
     }
 }
