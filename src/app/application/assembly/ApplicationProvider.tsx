@@ -14,6 +14,7 @@ import { useTerminalRuntimeValue } from "./useTerminalRuntimeValue";
 import { useTmuxRuntimeValue } from "./useTmuxRuntimeValue";
 import { useWorkspaceLayoutValue } from "./useWorkspaceLayoutValue";
 import type { ApplicationPersistenceStatus } from "./ApplicationPersistenceStatusContext";
+import type { ApplicationPersistenceSaveError } from "./types";
 import type { SessionPreferencesContextType } from "./types";
 
 export function ApplicationProvider({ children }: { children: ReactNode }) {
@@ -22,6 +23,8 @@ export function ApplicationProvider({ children }: { children: ReactNode }) {
     operation: string;
     message: string;
   } | null>(null);
+  const [reportedSaveError, setReportedSaveError] =
+    useState<ApplicationPersistenceSaveError | null>(null);
   const reportCommandNotesSaveError = useCallback((operation: string, cause: unknown) => {
     console.error(`Failed to ${operation}:`, cause);
     setCommandNotesSaveError({
@@ -34,6 +37,17 @@ export function ApplicationProvider({ children }: { children: ReactNode }) {
     setData: state.commandNotes.setData,
     onSaveError: reportCommandNotesSaveError,
   });
+  const reportSaveError = useCallback(
+    (source: ApplicationPersistenceSaveError["source"], operation: string, cause: unknown) => {
+      console.error(`Failed to ${operation}:`, cause);
+      setReportedSaveError({
+        source,
+        operation,
+        message: cause instanceof Error ? cause.message : String(cause),
+      });
+    },
+    [],
+  );
   const persistence = useTerminalPersistence({
     setSavedConfigs: state.launchConfig.setSavedConfigs,
     setGroups: state.launchConfig.setGroups,
@@ -81,13 +95,22 @@ export function ApplicationProvider({ children }: { children: ReactNode }) {
               source: "command-notes",
               ...commandNotesSaveError,
             }
-          : null),
+          : null) ??
+        reportedSaveError,
       clearSaveError: () => {
         clearTerminalPersistenceSaveError();
         setCommandNotesSaveError(null);
+        setReportedSaveError(null);
       },
+      reportSaveError,
     }),
-    [clearTerminalPersistenceSaveError, commandNotesSaveError, terminalPersistenceSaveError],
+    [
+      clearTerminalPersistenceSaveError,
+      commandNotesSaveError,
+      reportSaveError,
+      reportedSaveError,
+      terminalPersistenceSaveError,
+    ],
   );
   const preferences = useMemo<SessionPreferencesContextType>(
     () => ({

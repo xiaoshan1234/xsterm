@@ -4,6 +4,7 @@ import {
   MAX_SENDER_RATE,
   MIN_SENDER_RATE,
   createTextSenderTab,
+  getNextTextSenderTabNumber,
   getSenderUnitLabel,
   normalizeSenderRate,
   splitTextForSender,
@@ -11,6 +12,7 @@ import {
   type TextSenderTab,
 } from "../viewModels/textSenderViewModel";
 import { useTextSenderRun } from "../application/useTextSenderRun";
+import { useTextSenderPersistence } from "../application/useTextSenderPersistence";
 import { CloseIcon, PlusIcon } from "../../../shared/icons/Icon";
 import "./GlobalTextSender.css";
 
@@ -34,6 +36,8 @@ interface GlobalTextSenderProps {
   onSend: (text: string) => Promise<void>;
   insertRequest?: TextSenderInsertRequest | null;
   onInsertRequestHandled?: (requestId: number) => void;
+  persistTabs?: boolean;
+  onPersistenceError?: (operation: string, cause: unknown) => void;
 }
 
 export function GlobalTextSender({
@@ -43,6 +47,8 @@ export function GlobalTextSender({
   onSend,
   insertRequest,
   onInsertRequestHandled,
+  persistTabs = false,
+  onPersistenceError,
 }: GlobalTextSenderProps) {
   const [tabs, setTabs] = useState<TextSenderTab[]>(() => [createTextSenderTab(1)]);
   const [activeTabId, setActiveTabId] = useState("sender-tab-1");
@@ -63,6 +69,19 @@ export function GlobalTextSender({
   const unitLabel = getSenderUnitLabel(mode, isRunning ? run.totalUnits : chunks.length);
   const rateLabel = mode === "line" ? "lines/s" : "chars/s";
   const progressValue = run.totalUnits > 0 ? Math.round((run.sentUnits / run.totalUnits) * 100) : 0;
+
+  useTextSenderPersistence({
+    enabled: persistTabs,
+    tabs,
+    activeTabId,
+    setTabs,
+    setActiveTabId,
+    onPersistenceError,
+  });
+
+  useEffect(() => {
+    nextTabNumberRef.current = getNextTextSenderTabNumber(tabs);
+  }, [tabs]);
 
   useEffect(() => {
     if (!insertRequest || lastInsertRequestIdRef.current === insertRequest.id) return;

@@ -137,7 +137,7 @@ function RuntimeAppShell(props: RuntimeAppShellProps) {
 
 export function AppShellRuntime() {
   const shellModel = useShellModel();
-  const { saveError, clearSaveError } = useApplicationPersistenceStatus();
+  const { saveError, clearSaveError, reportSaveError } = useApplicationPersistenceStatus();
   const { terminalRuntime, workspaceLayout, activeWorkspace, runtimeStatus, paneTargetOptions } =
     shellModel;
   const { writeTerminal } = terminalRuntime;
@@ -168,6 +168,12 @@ export function AppShellRuntime() {
       currentRequest?.id === requestId ? null : currentRequest,
     );
   }, []);
+  const reportTextSenderPersistenceError = useCallback(
+    (operation: string, cause: unknown) => {
+      reportSaveError("command-sender", operation, cause);
+    },
+    [reportSaveError],
+  );
   const overlayController = useRuntimeOverlayController({
     saveError,
     clearSaveError,
@@ -270,6 +276,8 @@ export function AppShellRuntime() {
                   onSend={sendTextToTarget}
                   insertRequest={textSenderInsertRequest}
                   onInsertRequestHandled={clearTextSenderInsertRequest}
+                  persistTabs
+                  onPersistenceError={reportTextSenderPersistenceError}
                 />
               ) : (
                 <BottomTerminalPanel />

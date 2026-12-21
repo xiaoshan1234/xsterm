@@ -4,6 +4,11 @@ import type { ApplicationPersistenceSaveError } from "./types";
 export interface ApplicationPersistenceStatus {
   saveError: ApplicationPersistenceSaveError | null;
   clearSaveError: () => void;
+  reportSaveError: (
+    source: ApplicationPersistenceSaveError["source"],
+    operation: string,
+    cause: unknown,
+  ) => void;
 }
 
 const ApplicationPersistenceStatusContext = createContext<ApplicationPersistenceStatus | null>(

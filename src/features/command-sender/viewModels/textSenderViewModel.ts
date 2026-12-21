@@ -22,6 +22,16 @@ export function createTextSenderTab(tabNumber: number): TextSenderTab {
   };
 }
 
+export function getNextTextSenderTabNumber(tabs: readonly TextSenderTab[]): number {
+  let highestTabNumber = tabs.length;
+  for (const tab of tabs) {
+    const match = /^sender-tab-(\d+)$/.exec(tab.id);
+    if (!match) continue;
+    highestTabNumber = Math.max(highestTabNumber, Number(match[1]));
+  }
+  return highestTabNumber + 1;
+}
+
 export function splitTextForSender(text: string, mode: TextSenderMode): string[] {
   if (text.length === 0) return [];
 

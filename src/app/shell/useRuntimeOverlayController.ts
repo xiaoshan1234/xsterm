@@ -63,6 +63,8 @@ function persistenceErrorTitle(source: ApplicationPersistenceSaveError["source"]
   switch (source) {
     case "command-notes":
       return "Unable to save command notes";
+    case "command-sender":
+      return "Unable to save Sender state";
     case "launch-config":
       return "Unable to save terminal configuration";
     case "workspace":

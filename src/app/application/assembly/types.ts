@@ -46,7 +46,7 @@ export interface ApplicationPersistence {
 }
 
 export interface ApplicationPersistenceSaveError {
-  source: "command-notes" | "launch-config" | "workspace" | "settings";
+  source: "command-notes" | "command-sender" | "launch-config" | "workspace" | "settings";
   operation: string;
   message: string;
 }

@@ -46,6 +46,19 @@ describe("useRuntimeOverlayController", () => {
     expect(clearSaveError).toHaveBeenCalledTimes(1);
   });
 
+  it("labels Sender persistence failures", () => {
+    const { result } = renderController({
+      source: "command-sender",
+      operation: "save Sender state",
+      message: "disk full",
+    });
+
+    expect(result.current.error).toMatchObject({
+      title: "Unable to save Sender state",
+      message: "disk full",
+    });
+  });
+
   it("does not replace an error that is already visible", () => {
     const clearSaveError = vi.fn();
     const props = {

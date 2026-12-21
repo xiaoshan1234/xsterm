@@ -6,6 +6,7 @@ export {
 export {
   createTextSenderTab,
   DEFAULT_SENDER_RATES,
+  getNextTextSenderTabNumber,
   getSenderIntervalMs,
   getSenderUnitLabel,
   MAX_SENDER_RATE,
