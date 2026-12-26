@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use russh_sftp::client::SftpSession;
+use russh_sftp::protocol::FileAttributes;
 use tokio::io::AsyncWriteExt;
 
 use crate::connect::ssh_exec::connect_authenticated_ssh;
@@ -108,9 +109,14 @@ pub(crate) async fn list_sftp_directory(
             is_truncated = true;
             break;
         }
-        let metadata = entry.metadata();
         let name = entry.file_name();
         let path = entry.path();
+        let entry_metadata = entry.metadata();
+        let metadata = if should_resolve_sftp_entry_metadata(&entry_metadata) {
+            sftp.metadata(&path).await.unwrap_or(entry_metadata)
+        } else {
+            entry_metadata
+        };
         entry_list.push(FileBrowserEntry {
             name,
             path,
@@ -128,6 +134,10 @@ pub(crate) async fn list_sftp_directory(
         entries: entry_list,
         is_truncated,
     })
+}
+
+fn should_resolve_sftp_entry_metadata(metadata: &FileAttributes) -> bool {
+    !metadata.is_dir() && !metadata.is_regular()
 }
 
 pub(crate) fn resolve_local_file_path(
@@ -270,7 +280,12 @@ fn remote_parent_path(path: &str) -> Option<String> {
 mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
-    use super::{list_local_directory, remote_parent_path, resolve_local_file_path};
+    use russh_sftp::protocol::FileAttributes;
+
+    use super::{
+        list_local_directory, remote_parent_path, resolve_local_file_path,
+        should_resolve_sftp_entry_metadata,
+    };
 
     #[test]
     fn sorts_directories_before_files() {
@@ -299,6 +314,23 @@ mod tests {
         assert_eq!(remote_parent_path("/home/user"), Some("/home".to_string()));
         assert_eq!(remote_parent_path("/home"), Some("/".to_string()));
         assert_eq!(remote_parent_path("/"), None);
+    }
+
+    #[test]
+    fn resolves_symlinks_and_unknown_sftp_entries_but_keeps_known_types() {
+        let mut directory = FileAttributes::default();
+        directory.set_dir(true);
+        let mut file = FileAttributes::default();
+        file.set_regular(true);
+        let mut symlink = FileAttributes::default();
+        symlink.set_symlink(true);
+
+        assert!(!should_resolve_sftp_entry_metadata(&directory));
+        assert!(!should_resolve_sftp_entry_metadata(&file));
+        assert!(should_resolve_sftp_entry_metadata(&symlink));
+        assert!(should_resolve_sftp_entry_metadata(
+            &FileAttributes::default()
+        ));
     }
 
     #[test]
