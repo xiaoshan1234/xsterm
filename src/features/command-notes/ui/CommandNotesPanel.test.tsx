@@ -22,8 +22,8 @@ describe("CommandNotesPanel", () => {
     const onInsert = vi.fn();
     render(<TestPanel onInsert={onInsert} />);
 
-    expect(screen.getByText("Default", { selector: ".command-notes-group-name" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Delete group Default" })).toBeNull();
+    expect(screen.getByText("default", { selector: ".command-notes-group-name" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Delete group default" })).toBeNull();
 
     fireEvent.change(screen.getByRole("textbox", { name: "Command" }), {
       target: { value: "git status" },
@@ -34,7 +34,7 @@ describe("CommandNotesPanel", () => {
     expect(onInsert).toHaveBeenCalledWith("git status");
   });
 
-  it("creates custom groups and allows notes to move between groups", () => {
+  it("creates custom groups and adds notes to the selected group", () => {
     render(<TestPanel onInsert={vi.fn()} />);
 
     fireEvent.change(screen.getByRole("textbox", { name: "New group name" }), {
@@ -51,8 +51,7 @@ describe("CommandNotesPanel", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
 
-    const groupSelect = screen.getByRole("combobox", { name: "Group for deploy.sh" });
-    fireEvent.change(groupSelect, { target: { value: "default" } });
-    expect((groupSelect as HTMLSelectElement).value).toBe("default");
+    expect(screen.getByRole("button", { name: "deploy.sh" })).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Group for deploy.sh" })).toBeNull();
   });
 });

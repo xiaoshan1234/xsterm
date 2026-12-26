@@ -68,6 +68,43 @@
   align-items: center;
 }
 
+.shell-toolbar-item {
+  position: relative;
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  cursor: grab;
+}
+
+.shell-toolbar-item::before {
+  position: absolute;
+  right: 7px;
+  left: 7px;
+  z-index: 1;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.1s;
+}
+
+.shell-toolbar-item--drop-before::before {
+  top: -3px;
+  opacity: 1;
+}
+
+.shell-toolbar-item--drop-after::before {
+  bottom: -3px;
+  opacity: 1;
+}
+
+.shell-toolbar-item--dragging {
+  opacity: 0.4;
+  cursor: grabbing;
+}
+
 .shell-toolbar-spacer {
   flex: 1;
 }
@@ -102,6 +139,18 @@
   background: transparent;
   border-color: transparent;
   cursor: default;
+}
+
+.shell-toolbar-item .shell-toolbar-button {
+  cursor: grab;
+}
+
+.shell-toolbar-item .shell-toolbar-button:active {
+  cursor: grabbing;
+}
+
+.shell-toolbar-item .shell-toolbar-button:disabled {
+  pointer-events: none;
 }
 
 .shell-toolbar-button--active {

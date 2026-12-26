@@ -59,6 +59,15 @@ describe("useRuntimeShellUiState", () => {
     expect(result.current.findQuery).toBe("needle");
   });
 
+  it("cycles tools in the persisted toolbar order", () => {
+    const { result } = renderHook(() => useRuntimeShellUiState([]));
+
+    act(() => result.current.setToolOrder(["bookmarks", "find"]));
+    act(() => result.current.cycleTool(1));
+
+    expect(result.current.activeTool).toBe("bookmarks");
+  });
+
   it("toggles the right area independently", () => {
     const { result } = renderHook(() => useRuntimeShellUiState([]));
 

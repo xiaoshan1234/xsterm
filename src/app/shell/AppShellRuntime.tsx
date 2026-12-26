@@ -246,6 +246,8 @@ export function AppShellRuntime() {
         <TerminalViewportProvider>
           <RuntimeAppShell
             activeTool={shellUi.activeTool}
+            toolOrder={shellUi.toolOrder}
+            onToolOrderChange={shellUi.setToolOrder}
             navBar={
               <RuntimeNavBarContainer
                 model={shellModel}

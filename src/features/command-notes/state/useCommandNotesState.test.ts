@@ -29,7 +29,7 @@ describe("useCommandNotesState", () => {
     expect(result.current.data.notes[0].groupId).toBe(DEFAULT_COMMAND_NOTE_GROUP_ID);
   });
 
-  it("moves notes to Default before removing a custom group", () => {
+  it("moves notes to default before removing a custom group", () => {
     const { result } = renderHook(() => useCommandNotesState());
 
     act(() => {
@@ -41,7 +41,7 @@ describe("useCommandNotesState", () => {
       result.current.value.removeGroup(deployGroup.id);
     });
 
-    expect(result.current.data.groups.map((group) => group.name)).toEqual(["Default"]);
+    expect(result.current.data.groups.map((group) => group.name)).toEqual(["default"]);
     expect(result.current.data.notes[0].groupId).toBe(DEFAULT_COMMAND_NOTE_GROUP_ID);
   });
 
@@ -55,7 +55,7 @@ describe("useCommandNotesState", () => {
     });
 
     expect(result.current.data.groups).toEqual([
-      { id: DEFAULT_COMMAND_NOTE_GROUP_ID, name: "Default" },
+      { id: DEFAULT_COMMAND_NOTE_GROUP_ID, name: "default" },
     ]);
   });
 

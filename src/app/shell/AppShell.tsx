@@ -14,6 +14,8 @@ import "./AppShell.css";
 
 export interface AppShellProps {
   activeTool: ToolId | null;
+  toolOrder?: readonly ToolId[];
+  onToolOrderChange?: (order: readonly ToolId[]) => void;
   navBar: ReactNode;
   toolTitle: string;
   toolPanelContent: ReactNode;
@@ -40,6 +42,8 @@ export interface AppShellProps {
 
 export function AppShell({
   activeTool,
+  toolOrder,
+  onToolOrderChange,
   navBar,
   toolTitle,
   toolPanelContent,
@@ -81,6 +85,8 @@ export function AppShell({
           <aside className="shell-left-sidebar">
             <Toolbar
               activeTool={activeTool}
+              toolOrder={toolOrder}
+              onToolOrderChange={onToolOrderChange}
               onSelectTool={onSelectTool}
               onOpenSettings={onOpenSettings}
               disabledTools={disabledTools}

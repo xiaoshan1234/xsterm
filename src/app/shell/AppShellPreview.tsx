@@ -17,6 +17,7 @@ import { NavBarView } from "../NavBar";
 import { HelpDialog, type HelpDialogId } from "./HelpDialog";
 import {
   BOTTOM_AREA_TABS,
+  TOOL_ORDER,
   TOOL_TITLES,
   type BottomAreaTabId,
   type PreviewDialogId,
@@ -81,6 +82,7 @@ const PREVIEW_SESSION_PREFERENCES: SessionPreferencesContextType = {
 
 export function AppShellPreview() {
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
+  const [toolOrder, setToolOrder] = useState<ToolId[]>(() => [...TOOL_ORDER]);
   const [activeWorkspace, setActiveWorkspace] = useState("Default");
   const [workspaces, setWorkspaces] = useState<string[]>([...WORKSPACES]);
   const [isRightAreaOpen, setIsRightAreaOpen] = useState(true);
@@ -128,6 +130,8 @@ export function AppShellPreview() {
   return (
     <AppShell
       activeTool={activeTool}
+      toolOrder={toolOrder}
+      onToolOrderChange={(order) => setToolOrder([...order])}
       navBar={
         <NavBarView
           terminalItems={PREVIEW_TERMINAL_ITEMS}

@@ -13,7 +13,7 @@ interface CommandNotesPanelProps {
 }
 
 export function CommandNotesPanel({ onInsert }: CommandNotesPanelProps) {
-  const { groups, notes, addNote, removeNote, moveNote, addGroup, removeGroup } = useCommandNotes();
+  const { groups, notes, addNote, removeNote, addGroup, removeGroup } = useCommandNotes();
   const [command, setCommand] = useState("");
   const [selectedGroupId, setSelectedGroupId] = useState(DEFAULT_COMMAND_NOTE_GROUP_ID);
   const [groupName, setGroupName] = useState("");
@@ -79,17 +79,22 @@ export function CommandNotesPanel({ onInsert }: CommandNotesPanelProps) {
           onChange={(event) => setCommand(event.target.value)}
         />
         <div className="command-notes-composer-row">
-          <select
-            aria-label="New note group"
-            value={selectedGroupId}
-            onChange={(event) => setSelectedGroupId(event.target.value)}
-          >
-            {groups.map((group) => (
-              <option key={group.id} value={group.id}>
-                {group.name}
-              </option>
-            ))}
-          </select>
+          <span className="command-notes-group-select-field">
+            <select
+              aria-label="New note group"
+              value={selectedGroupId}
+              onChange={(event) => setSelectedGroupId(event.target.value)}
+            >
+              {groups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.name}
+                </option>
+              ))}
+            </select>
+            <span className="command-notes-group-select-chevron" aria-hidden="true">
+              <ChevronIcon size={12} />
+            </span>
+          </span>
           <button type="submit" className="btn btn--primary" disabled={!normalizedCommand}>
             Add
           </button>
@@ -105,7 +110,6 @@ export function CommandNotesPanel({ onInsert }: CommandNotesPanelProps) {
             isExpanded={!collapsedGroupIds.has(group.id)}
             onToggle={() => toggleGroup(group.id)}
             onInsert={onInsert}
-            onMoveNote={moveNote}
             onRemoveNote={removeNote}
             onRemoveGroup={handleRemoveGroup}
           />
@@ -142,7 +146,6 @@ interface CommandNoteGroupSectionProps {
   isExpanded: boolean;
   onToggle: () => void;
   onInsert: (command: string) => void;
-  onMoveNote: (noteId: string, groupId: string) => void;
   onRemoveNote: (noteId: string) => void;
   onRemoveGroup: (groupId: string) => void;
 }
@@ -153,12 +156,10 @@ function CommandNoteGroupSection({
   isExpanded,
   onToggle,
   onInsert,
-  onMoveNote,
   onRemoveNote,
   onRemoveGroup,
 }: CommandNoteGroupSectionProps) {
   const isDefaultGroup = group.id === DEFAULT_COMMAND_NOTE_GROUP_ID;
-  const { groups } = useCommandNotes();
 
   return (
     <section className="command-notes-group">
@@ -182,7 +183,7 @@ function CommandNoteGroupSection({
             type="button"
             className="command-notes-icon-button command-notes-icon-button--danger"
             aria-label={`Delete group ${group.name}`}
-            title="Delete group and move its notes to Default"
+            title="Delete group and move its notes to default"
             onClick={() => onRemoveGroup(group.id)}
           >
             <CloseIcon size={12} />
@@ -204,18 +205,6 @@ function CommandNoteGroupSection({
                 >
                   <code>{note.command}</code>
                 </button>
-                <select
-                  className="command-note-group-select"
-                  aria-label={`Group for ${note.command}`}
-                  value={note.groupId}
-                  onChange={(event) => onMoveNote(note.id, event.target.value)}
-                >
-                  {groups.map((candidate) => (
-                    <option key={candidate.id} value={candidate.id}>
-                      {candidate.name}
-                    </option>
-                  ))}
-                </select>
                 <button
                   type="button"
                   className="command-notes-icon-button command-notes-icon-button--danger"

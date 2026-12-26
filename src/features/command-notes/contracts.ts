@@ -1,6 +1,6 @@
 export const COMMAND_NOTES_SCHEMA_VERSION = 1 as const;
 export const DEFAULT_COMMAND_NOTE_GROUP_ID = "default";
-export const DEFAULT_COMMAND_NOTE_GROUP_NAME = "Default";
+export const DEFAULT_COMMAND_NOTE_GROUP_NAME = "default";
 export const MAX_COMMAND_HISTORY_ENTRIES = 500;
 
 export interface CommandNote {

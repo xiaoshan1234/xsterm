@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TOOL_ORDER, type BottomAreaTabId, type ToolId } from "./types";
+import type { BottomAreaTabId, ToolId } from "./types";
+import { useToolbarOrder } from "./useToolbarOrder";
 
 export function useRuntimeShellUiState(paneTargetKeys: readonly string[]) {
+  const { setToolOrder, toolOrder } = useToolbarOrder();
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
   const [isRightAreaOpen, setIsRightAreaOpen] = useState(true);
   const [isBottomAreaOpen, setIsBottomAreaOpen] = useState(false);
@@ -35,20 +37,23 @@ export function useRuntimeShellUiState(paneTargetKeys: readonly string[]) {
     setActiveTool((currentTool) => (currentTool === null ? lastToolRef.current : null));
   }, []);
 
-  const cycleTool = useCallback((step: 1 | -1) => {
-    setActiveTool((currentTool) => {
-      if (currentTool === null) {
-        const nextTool = step === 1 ? TOOL_ORDER[0] : TOOL_ORDER[TOOL_ORDER.length - 1];
+  const cycleTool = useCallback(
+    (step: 1 | -1) => {
+      setActiveTool((currentTool) => {
+        if (currentTool === null) {
+          const nextTool = step === 1 ? toolOrder[0] : toolOrder[toolOrder.length - 1];
+          lastToolRef.current = nextTool;
+          return nextTool;
+        }
+        const currentIndex = toolOrder.indexOf(currentTool);
+        const nextIndex = (currentIndex + step + toolOrder.length) % toolOrder.length;
+        const nextTool = toolOrder[nextIndex];
         lastToolRef.current = nextTool;
         return nextTool;
-      }
-      const currentIndex = TOOL_ORDER.indexOf(currentTool);
-      const nextIndex = (currentIndex + step + TOOL_ORDER.length) % TOOL_ORDER.length;
-      const nextTool = TOOL_ORDER[nextIndex];
-      lastToolRef.current = nextTool;
-      return nextTool;
-    });
-  }, []);
+      });
+    },
+    [toolOrder],
+  );
 
   const toggleBottomArea = useCallback(() => {
     setIsBottomAreaOpen((current) => !current);
@@ -73,9 +78,11 @@ export function useRuntimeShellUiState(paneTargetKeys: readonly string[]) {
     setFindQuery,
     setActiveBottomAreaTabId,
     setSelectedTargetKey,
+    setToolOrder,
     toggleToolPanel,
     toggleBottomArea,
     toggleRightArea,
     toggleTool,
+    toolOrder,
   };
 }
