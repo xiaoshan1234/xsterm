@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GlobalTextSender } from "./GlobalTextSender";
 
@@ -17,6 +17,42 @@ const TARGETS = [
 afterEach(cleanup);
 
 describe("GlobalTextSender", () => {
+  it("switches from Send to Pause and Stop while sending", async () => {
+    const onSend = vi.fn(() => new Promise<void>(() => undefined));
+    render(
+      <GlobalTextSender
+        targets={TARGETS}
+        selectedTargetId="target-1"
+        onSelectTarget={vi.fn()}
+        onSend={onSend}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Sender input" }), {
+      target: { value: "first line" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith("first line\r"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+    expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Stopped at");
+  });
+
   it("keeps text isolated between input tabs", () => {
     render(
       <GlobalTextSender

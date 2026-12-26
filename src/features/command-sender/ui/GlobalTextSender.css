@@ -288,31 +288,42 @@
 }
 
 .shell-text-sender-actions {
-  display: flex;
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  gap: var(--space-xxs);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
 }
 
 .shell-text-sender-actions .shell-text-sender-action {
-  min-height: 28px;
-  padding: 0 6px;
-  border-radius: var(--radius-sm);
+  min-height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
   font-size: 12px;
 }
 
 .shell-text-sender-actions .btn--secondary.shell-text-sender-action {
-  border-color: transparent;
   background: transparent;
+  color: var(--body);
 }
 
 .shell-text-sender-actions .btn--secondary.shell-text-sender-action:not(:disabled):hover {
-  border-color: transparent;
   background: var(--bg-hover);
+  color: var(--ink);
 }
 
-.shell-text-sender-action--cancel:not(:disabled):hover {
+.shell-text-sender-actions .btn--secondary.shell-text-sender-action--stop:not(:disabled):hover {
+  background: var(--error-bg);
   color: var(--error);
+}
+
+.shell-text-sender-actions .btn--primary.shell-text-sender-action:disabled {
+  background: var(--bg-hover);
+  color: var(--muted);
+  opacity: 1;
 }
 
 .shell-text-sender-action:disabled {

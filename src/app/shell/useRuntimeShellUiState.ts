@@ -6,6 +6,7 @@ export function useRuntimeShellUiState(paneTargetKeys: readonly string[]) {
   const [isRightAreaOpen, setIsRightAreaOpen] = useState(true);
   const [isBottomAreaOpen, setIsBottomAreaOpen] = useState(false);
   const [activeBottomAreaTabId, setActiveBottomAreaTabId] = useState<BottomAreaTabId>("sender");
+  const [findQuery, setFindQuery] = useState("");
   const [selectedTargetKey, setSelectedTargetKey] = useState("");
   const lastToolRef = useRef<ToolId>("terminal-manager");
 
@@ -64,10 +65,12 @@ export function useRuntimeShellUiState(paneTargetKeys: readonly string[]) {
     activeBottomAreaTabId,
     activeTool,
     cycleTool,
+    findQuery,
     isBottomAreaOpen,
     isRightAreaOpen,
     openBottomArea,
     selectedTargetKey,
+    setFindQuery,
     setActiveBottomAreaTabId,
     setSelectedTargetKey,
     toggleToolPanel,

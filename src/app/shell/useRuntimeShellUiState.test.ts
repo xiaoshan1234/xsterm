@@ -47,6 +47,18 @@ describe("useRuntimeShellUiState", () => {
     expect(result.current.activeTool).toBe("files");
   });
 
+  it("keeps the find query when tools are switched or closed", () => {
+    const { result } = renderHook(() => useRuntimeShellUiState([]));
+
+    act(() => result.current.setFindQuery("needle"));
+    act(() => result.current.toggleTool("find"));
+    act(() => result.current.toggleTool("files"));
+    act(() => result.current.toggleToolPanel());
+
+    expect(result.current.activeTool).toBeNull();
+    expect(result.current.findQuery).toBe("needle");
+  });
+
   it("toggles the right area independently", () => {
     const { result } = renderHook(() => useRuntimeShellUiState([]));
 

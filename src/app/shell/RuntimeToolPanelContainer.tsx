@@ -11,6 +11,8 @@ import type { ToolId } from "./types";
 interface RuntimeToolPanelContainerProps {
   model: ShellModel;
   activeTool: ToolId | null;
+  findQuery: string;
+  onFindQueryChange: (query: string) => void;
   onOpenDialog: (dialog: RuntimeDialog) => void;
   onRequestConfirm: (confirm: RuntimeConfirmState) => void;
   onError: (title: string, cause: unknown) => void;
@@ -20,6 +22,8 @@ interface RuntimeToolPanelContainerProps {
 export function RuntimeToolPanelContainer({
   model,
   activeTool,
+  findQuery,
+  onFindQueryChange,
   onOpenDialog,
   onRequestConfirm,
   onError,
@@ -122,6 +126,8 @@ export function RuntimeToolPanelContainer({
   return (
     <RuntimeToolPanel
       activeTool={activeTool}
+      findQuery={findQuery}
+      onFindQueryChange={onFindQueryChange}
       terminalManagerGroups={terminalManagerGroups}
       tmuxManagerGroups={tmuxManagerGroups}
       windowManagerItems={windowManagerItems}

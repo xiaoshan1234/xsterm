@@ -19,3 +19,8 @@ export {
   useTerminalViewport,
   type TerminalViewportController,
 } from "./state/TerminalViewportContext";
+export type {
+  TerminalSearchContextLine,
+  TerminalSearchMatch,
+  TerminalSearchResult,
+} from "./ui/terminalSearch";

@@ -1,5 +1,4 @@
 import type { WindowId } from "../../../models";
-import { usePaneIntents } from "../state/PaneIntentContext";
 import { usePaneSessionIntents } from "../state/PaneSessionIntentContext";
 import type { Workspace } from "../contracts";
 import { PaneInitCard } from "./PaneInitCard";
@@ -11,19 +10,11 @@ interface InitWindowViewProps {
 }
 
 export function InitWindowView({ workspace, windowId }: InitWindowViewProps) {
-  const paneIntents = usePaneIntents();
   const paneSessionIntents = usePaneSessionIntents();
 
   return (
     <div className="init-window-view">
       <PaneInitCard
-        onAttachExistingTerminal={(terminalId) =>
-          paneIntents.attachExistingTerminalToWindow({
-            workspaceId: workspace.id,
-            windowId,
-            terminalId,
-          })
-        }
         onCreateLocal={(config, save) =>
           paneSessionIntents.createLocalTerminalForWindow({
             workspaceId: workspace.id,

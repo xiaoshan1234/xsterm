@@ -15,6 +15,7 @@ export interface TerminalViewportController {
   scrollToLine: (line: number) => void;
   scrollToBookmark: (target: { line: number; text: string }) => void;
   search: (query: string, direction: 1 | -1 | 0) => TerminalSearchResult;
+  selectSearchResult: (index: number) => TerminalSearchResult;
   clearSearch: () => void;
 }
 
@@ -28,6 +29,7 @@ interface TerminalViewportContextValue {
     query: string,
     direction: 1 | -1 | 0,
   ) => TerminalSearchResult | undefined;
+  selectSearchResult: (terminalId: TerminalId, index: number) => TerminalSearchResult | undefined;
   clearSearch: (terminalId: TerminalId) => void;
   reportAlternateScreen: (terminalId: TerminalId, isAlternate: boolean) => void;
   isAlternateScreen: (terminalId: TerminalId) => boolean;
@@ -72,6 +74,10 @@ export function TerminalViewportProvider({ children }: { children: ReactNode }) 
     return controllersRef.current.get(terminalId)?.search(query, direction);
   }, []);
 
+  const selectSearchResult = useCallback((terminalId: TerminalId, index: number) => {
+    return controllersRef.current.get(terminalId)?.selectSearchResult(index);
+  }, []);
+
   const clearSearch = useCallback((terminalId: TerminalId) => {
     controllersRef.current.get(terminalId)?.clearSearch();
   }, []);
@@ -98,6 +104,7 @@ export function TerminalViewportProvider({ children }: { children: ReactNode }) 
       scrollToLine,
       scrollToBookmark,
       search,
+      selectSearchResult,
       clearSearch,
       reportAlternateScreen,
       isAlternateScreen,
@@ -113,6 +120,7 @@ export function TerminalViewportProvider({ children }: { children: ReactNode }) 
       scrollToBookmark,
       scrollToLine,
       search,
+      selectSearchResult,
     ],
   );
 

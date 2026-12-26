@@ -17,6 +17,8 @@ import { FindPanel } from "./FindPanel";
 
 interface RuntimeToolPanelProps {
   activeTool: ToolId | null;
+  findQuery: string;
+  onFindQueryChange: (query: string) => void;
   terminalManagerGroups: readonly TerminalManagerGroupViewData[];
   tmuxManagerGroups: readonly TmuxManagerGroupViewData[];
   windowManagerItems: readonly WindowManagerItemViewData[];
@@ -51,6 +53,8 @@ interface RuntimeToolPanelProps {
 
 export function RuntimeToolPanel({
   activeTool,
+  findQuery,
+  onFindQueryChange,
   terminalManagerGroups,
   tmuxManagerGroups,
   windowManagerItems,
@@ -97,7 +101,13 @@ export function RuntimeToolPanel({
     case "command-notes":
       return <CommandNotesPanel onInsert={onInsertCommandNote} />;
     case "find":
-      return <FindPanel terminalId={activeTerminalId} />;
+      return (
+        <FindPanel
+          terminalId={activeTerminalId}
+          query={findQuery}
+          onQueryChange={onFindQueryChange}
+        />
+      );
     case "terminal-manager":
       return (
         <TerminalManagerPanel

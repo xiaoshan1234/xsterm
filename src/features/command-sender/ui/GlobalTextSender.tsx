@@ -181,33 +181,6 @@ export function GlobalTextSender({
   return (
     <section className="shell-text-sender" aria-label="Global text sender">
       <header className="shell-text-sender-header">
-        <div className="shell-text-sender-actions">
-          <button
-            type="button"
-            className="btn btn--primary shell-text-sender-action"
-            disabled={!canSend}
-            onClick={handleSend}
-          >
-            Send
-          </button>
-          <button
-            type="button"
-            className="btn btn--secondary shell-text-sender-action"
-            disabled={!isRunning}
-            onClick={run.status === "paused" ? run.resume : run.pause}
-          >
-            {run.status === "paused" ? "Resume" : "Pause"}
-          </button>
-          <button
-            type="button"
-            className="btn btn--secondary shell-text-sender-action shell-text-sender-action--cancel"
-            disabled={!isRunning}
-            onClick={run.cancel}
-          >
-            Cancel
-          </button>
-        </div>
-
         <div className="shell-text-sender-target">
           <select
             id="shell-target-select"
@@ -277,6 +250,36 @@ export function GlobalTextSender({
           title={statusText}
         >
           {statusText}
+        </div>
+
+        <div className="shell-text-sender-actions" role="group" aria-label="Send controls">
+          {isRunning ? (
+            <>
+              <button
+                type="button"
+                className="btn btn--secondary shell-text-sender-action"
+                onClick={run.status === "paused" ? run.resume : run.pause}
+              >
+                {run.status === "paused" ? "Resume" : "Pause"}
+              </button>
+              <button
+                type="button"
+                className="btn btn--secondary shell-text-sender-action shell-text-sender-action--stop"
+                onClick={run.cancel}
+              >
+                Stop
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="btn btn--primary shell-text-sender-action"
+              disabled={!canSend}
+              onClick={handleSend}
+            >
+              Send
+            </button>
+          )}
         </div>
       </header>
 
@@ -393,7 +396,7 @@ function getStatusText({
     case "completed":
       return `Completed ${totalUnits} ${unitLabel}`;
     case "cancelled":
-      return `Cancelled at ${sentUnits}/${totalUnits} ${unitLabel}`;
+      return `Stopped at ${sentUnits}/${totalUnits} ${unitLabel}`;
     case "error":
       return errorMessage ? `Send failed: ${errorMessage}` : "Send failed";
     default:

@@ -1,17 +1,26 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { TerminalId } from "../../models";
-import { useTerminalViewport } from "../../features/terminal-surface";
-import { CloseIcon, SearchIcon } from "../../shared/icons/Icon";
+import { useTerminalViewport, type TerminalSearchResult } from "../../features/terminal-surface";
+import { ChevronIcon, CloseIcon, SearchIcon } from "../../shared/icons/Icon";
 import "./FindPanel.css";
+
+const EMPTY_SEARCH_RESULT: TerminalSearchResult = {
+  activeIndex: -1,
+  total: 0,
+  matches: [],
+};
 
 interface FindPanelProps {
   terminalId?: TerminalId;
+  query: string;
+  onQueryChange: (query: string) => void;
 }
 
-export function FindPanel({ terminalId }: FindPanelProps) {
-  const { search, clearSearch, isAlternateScreen } = useTerminalViewport();
-  const [query, setQuery] = useState("");
-  const [result, setResult] = useState<{ activeIndex: number; total: number } | null>(null);
+export function FindPanel({ terminalId, query, onQueryChange }: FindPanelProps) {
+  const { search, selectSearchResult, clearSearch, isAlternateScreen } = useTerminalViewport();
+  const [result, setResult] = useState<TerminalSearchResult | null>(null);
+  const activeResultRef = useRef<HTMLButtonElement>(null);
+  const restoreImmediatelyRef = useRef(query.length > 0);
   const isTuiMode = terminalId !== undefined && isAlternateScreen(terminalId);
   const isUnavailable = terminalId === undefined || isTuiMode;
 
@@ -22,9 +31,13 @@ export function FindPanel({ terminalId }: FindPanelProps) {
       return;
     }
 
-    const timer = window.setTimeout(() => {
-      setResult(search(terminalId, query, 0) ?? { activeIndex: -1, total: 0 });
-    }, 120);
+    setResult(null);
+    const timer = window.setTimeout(
+      () => {
+        setResult(search(terminalId, query, 0) ?? EMPTY_SEARCH_RESULT);
+      },
+      restoreImmediatelyRef.current ? 0 : 120,
+    );
     return () => window.clearTimeout(timer);
   }, [clearSearch, isTuiMode, query, search, terminalId]);
 
@@ -34,18 +47,31 @@ export function FindPanel({ terminalId }: FindPanelProps) {
     };
   }, [clearSearch, terminalId]);
 
+  useEffect(() => {
+    activeResultRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [result]);
+
   const move = useCallback(
     (direction: 1 | -1) => {
       if (terminalId === undefined || !query || isTuiMode) return;
-      setResult(search(terminalId, query, direction) ?? { activeIndex: -1, total: 0 });
+      setResult(search(terminalId, query, direction) ?? EMPTY_SEARCH_RESULT);
     },
     [isTuiMode, query, search, terminalId],
   );
 
+  const selectResult = useCallback(
+    (index: number) => {
+      if (terminalId === undefined) return;
+      setResult(selectSearchResult(terminalId, index) ?? EMPTY_SEARCH_RESULT);
+    },
+    [selectSearchResult, terminalId],
+  );
+
   const clearQuery = useCallback(() => {
-    setQuery("");
+    restoreImmediatelyRef.current = false;
+    onQueryChange("");
     if (terminalId !== undefined) clearSearch(terminalId);
-  }, [clearSearch, terminalId]);
+  }, [clearSearch, onQueryChange, terminalId]);
 
   const status = isTuiMode
     ? "Unavailable in TUI mode"
@@ -56,14 +82,10 @@ export function FindPanel({ terminalId }: FindPanelProps) {
         : result.total === 0
           ? "No matches"
           : `${result.activeIndex + 1} of ${result.total}`;
+  const hasMatches = !isUnavailable && result !== null && result.total > 0;
 
   return (
     <div className="find-panel">
-      <div className="find-panel__intro">
-        <span className="find-panel__eyebrow">Active terminal buffer</span>
-        <p>Search the visible terminal and scrollback history.</p>
-      </div>
-
       <div className={`find-panel__search${isUnavailable ? " find-panel__search--disabled" : ""}`}>
         <SearchIcon size={16} />
         <input
@@ -79,7 +101,10 @@ export function FindPanel({ terminalId }: FindPanelProps) {
           aria-label="Find in active terminal"
           disabled={terminalId === undefined || isTuiMode}
           autoFocus
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            restoreImmediatelyRef.current = false;
+            onQueryChange(event.target.value);
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               event.preventDefault();
@@ -99,42 +124,127 @@ export function FindPanel({ terminalId }: FindPanelProps) {
         )}
       </div>
 
-      <div className="find-panel__navigation">
-        <button
-          type="button"
-          className="btn btn--secondary find-panel__nav-button"
-          disabled={isTuiMode || !query || result?.total === 0}
-          onClick={() => move(-1)}
-        >
-          Previous
-        </button>
-        <button
-          type="button"
-          className="btn btn--secondary find-panel__nav-button"
-          disabled={isTuiMode || !query || result?.total === 0}
-          onClick={() => move(1)}
-        >
-          Next
-        </button>
-      </div>
-
       <div
         className={`find-panel__status${
-          isUnavailable || result?.total === 0 ? " find-panel__status--muted" : ""
+          hasMatches ? " find-panel__status--match" : " find-panel__status--muted"
         }`}
         role="status"
       >
         {status}
       </div>
 
-      <div className="find-panel__hint">
-        <span>
-          <kbd>Enter</kbd> next
-        </span>
-        <span>
-          <kbd>Shift</kbd> + <kbd>Enter</kbd> previous
-        </span>
+      {result !== null && result.matches.length > 0 && (
+        <ul className="find-panel__results" aria-label="Search results">
+          {result.matches.map((match, index) => {
+            const isActive = index === result.activeIndex;
+            return (
+              <li key={`${match.line}:${match.column}:${index}`}>
+                <button
+                  ref={isActive ? activeResultRef : undefined}
+                  type="button"
+                  className={`find-panel__result${isActive ? " find-panel__result--active" : ""}`}
+                  aria-current={isActive ? "true" : undefined}
+                  onClick={() => selectResult(index)}
+                >
+                  <span className="find-panel__result-context">
+                    {match.context.map((contextLine) => {
+                      const isMatchLine = contextLine.line === match.line;
+                      const snippet = isMatchLine
+                        ? getMatchLineSnippet(contextLine.text, query, match.textIndex)
+                        : null;
+                      return (
+                        <span
+                          key={contextLine.line}
+                          className={`find-panel__result-line${
+                            isMatchLine ? " find-panel__result-line--match" : ""
+                          }`}
+                        >
+                          <span className="find-panel__result-line-number" aria-hidden="true">
+                            {contextLine.line + 1}
+                          </span>
+                          <span
+                            className="find-panel__result-line-text"
+                            title={contextLine.text || undefined}
+                          >
+                            {snippet ? (
+                              <>
+                                <span>{snippet.before}</span>
+                                {snippet.match && <mark>{snippet.match}</mark>}
+                                <span>{snippet.after}</span>
+                              </>
+                            ) : (
+                              contextLine.text || " "
+                            )}
+                          </span>
+                        </span>
+                      );
+                    })}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div className="find-panel__footer">
+        <div className="find-panel__navigation" role="group" aria-label="Match navigation">
+          <button
+            type="button"
+            className="btn btn--secondary find-panel__nav-button"
+            disabled={isTuiMode || !query || result?.total === 0}
+            aria-label="Previous match"
+            title="Previous match (Shift+Enter)"
+            onClick={() => move(-1)}
+          >
+            <span className="find-panel__nav-icon" aria-hidden="true">
+              <ChevronIcon size={15} />
+            </span>
+          </button>
+          <button
+            type="button"
+            className="btn btn--secondary find-panel__nav-button"
+            disabled={isTuiMode || !query || result?.total === 0}
+            aria-label="Next match"
+            title="Next match (Enter)"
+            onClick={() => move(1)}
+          >
+            <span className="find-panel__nav-icon" aria-hidden="true">
+              <ChevronIcon size={15} />
+            </span>
+          </button>
+        </div>
       </div>
     </div>
   );
+}
+
+interface MatchLineSnippet {
+  before: string;
+  match: string;
+  after: string;
+}
+
+function getMatchLineSnippet(
+  text: string,
+  query: string,
+  expectedMatchIndex: number,
+): MatchLineSnippet {
+  const hasExpectedMatch =
+    expectedMatchIndex >= 0 && expectedMatchIndex + query.length <= text.length;
+  const matchIndex = hasExpectedMatch
+    ? expectedMatchIndex
+    : text.toLocaleLowerCase().indexOf(query.toLocaleLowerCase());
+  if (matchIndex < 0) {
+    const clipped = text.length > 48 ? `${text.slice(0, 48)}…` : text;
+    return { before: clipped, match: "", after: "" };
+  }
+
+  const start = Math.max(0, matchIndex - 18);
+  const end = Math.min(text.length, matchIndex + query.length + 26);
+  return {
+    before: `${start > 0 ? "…" : ""}${text.slice(start, matchIndex)}`,
+    match: text.slice(matchIndex, matchIndex + query.length),
+    after: `${text.slice(matchIndex + query.length, end)}${end < text.length ? "…" : ""}`,
+  };
 }

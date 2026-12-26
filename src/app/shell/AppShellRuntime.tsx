@@ -211,6 +211,8 @@ export function AppShellRuntime() {
     <RuntimeToolPanelContainer
       model={shellModel}
       activeTool={shellUi.activeTool}
+      findQuery={shellUi.findQuery}
+      onFindQueryChange={shellUi.setFindQuery}
       onOpenDialog={overlayController.openDialog}
       onRequestConfirm={overlayController.requestConfirm}
       onError={overlayController.showError}

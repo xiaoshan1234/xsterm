@@ -177,7 +177,6 @@ export function Pane({
             </div>
           ) : (
             <PaneInitCard
-              onAttachExistingTerminal={sessionDialog.attachTerminalToPane}
               onCreateLocal={(config, save) =>
                 paneSessionIntents.createLocalTerminalForPane({
                   workspaceId: workspace.id,
@@ -204,8 +203,6 @@ export function Pane({
                   configId,
                 })
               }
-              title="No terminal"
-              subtitle="Create or open a terminal"
             />
           )}
         </div>

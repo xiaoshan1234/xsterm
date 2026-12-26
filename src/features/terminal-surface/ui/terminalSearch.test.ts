@@ -26,9 +26,40 @@ describe("collectTerminalSearchMatches", () => {
     const matches = collectTerminalSearchMatches(terminal, "alpha");
 
     expect(matches).toEqual([
-      { line: 0, column: 0, length: 5, preview: "Alpha beta" },
-      { line: 1, column: 5, length: 5, preview: "beta ALPHA" },
-      { line: 2, column: 0, length: 5, preview: "alpha" },
+      {
+        line: 0,
+        column: 0,
+        length: 5,
+        preview: "Alpha beta",
+        textIndex: 0,
+        context: [
+          { line: 0, text: "Alpha beta" },
+          { line: 1, text: "beta ALPHA" },
+        ],
+      },
+      {
+        line: 1,
+        column: 5,
+        length: 5,
+        preview: "beta ALPHA",
+        textIndex: 5,
+        context: [
+          { line: 0, text: "Alpha beta" },
+          { line: 1, text: "beta ALPHA" },
+          { line: 2, text: "alpha" },
+        ],
+      },
+      {
+        line: 2,
+        column: 0,
+        length: 5,
+        preview: "alpha",
+        textIndex: 0,
+        context: [
+          { line: 1, text: "beta ALPHA" },
+          { line: 2, text: "alpha" },
+        ],
+      },
     ]);
   });
 
@@ -38,6 +69,14 @@ describe("collectTerminalSearchMatches", () => {
     const [match] = collectTerminalSearchMatches(terminal, "你好");
 
     expect(match).toMatchObject({ line: 0, column: 0, length: 4 });
+  });
+
+  it("keeps the text offset for multiple matches on the same line", async () => {
+    const terminal = await createTerminal("alpha alpha");
+
+    const matches = collectTerminalSearchMatches(terminal, "alpha");
+
+    expect(matches.map((match) => match.textIndex)).toEqual([0, 6]);
   });
 
   it("returns no matches for an empty query or alternate-screen TUI", async () => {

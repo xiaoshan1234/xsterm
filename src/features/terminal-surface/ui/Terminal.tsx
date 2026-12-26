@@ -7,6 +7,7 @@ import {
   forwardRef,
   useImperativeHandle,
 } from "react";
+import type { Terminal as XTerm } from "@xterm/xterm";
 import type { TerminalId } from "../../../models";
 import { useTheme } from "../../../shared/theme/ThemeContext";
 import type { TerminalBookmark, TerminalProperties } from "../../../features/terminal";
@@ -20,7 +21,11 @@ import { usePasteBatcher } from "./usePasteBatcher";
 import { filterTerminalInput } from "./terminalInput";
 import { countLines } from "./textTransform";
 import { refreshTui } from "./refreshTui";
-import { collectTerminalSearchMatches, type TerminalSearchResult } from "./terminalSearch";
+import {
+  collectTerminalSearchMatches,
+  type TerminalSearchMatch,
+  type TerminalSearchResult,
+} from "./terminalSearch";
 import { PasteConfirmDialog } from "./PasteConfirmDialog";
 import { useTerminalSurfacePorts } from "../state/TerminalSurfacePortsContext";
 import { useTerminalViewport } from "../state/TerminalViewportContext";
@@ -140,7 +145,7 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
   const searchStateRef = useRef<{
     query: string;
     activeIndex: number;
-    matches: ReturnType<typeof collectTerminalSearchMatches>;
+    matches: TerminalSearchMatch[];
   } | null>(null);
   const suppressSearchSelectionCopyRef = useRef(false);
 
@@ -159,12 +164,33 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
     });
   }, [termRef]);
 
+  const revealSearchMatch = useCallback(
+    (
+      term: XTerm,
+      query: string,
+      matches: TerminalSearchMatch[],
+      activeIndex: number,
+    ): TerminalSearchResult => {
+      const match = matches[activeIndex];
+      searchStateRef.current = { query, activeIndex, matches };
+      suppressSearchSelectionCopyRef.current = true;
+      term.scrollToLine(match.line);
+      term.select(match.column, match.line, match.length);
+      queueMicrotask(() => {
+        suppressSearchSelectionCopyRef.current = false;
+      });
+
+      return { activeIndex, total: matches.length, matches };
+    },
+    [],
+  );
+
   const search = useCallback(
     (query: string, direction: 1 | -1 | 0): TerminalSearchResult => {
       const term = termRef.current;
       if (!term || !query || term.buffer.active.type === "alternate") {
         clearSearch();
-        return { activeIndex: -1, total: 0 };
+        return { activeIndex: -1, total: 0, matches: [] };
       }
 
       const previous = searchStateRef.current;
@@ -172,7 +198,7 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
       if (matches.length === 0) {
         searchStateRef.current = { query, activeIndex: -1, matches };
         term.clearSelection();
-        return { activeIndex: -1, total: 0 };
+        return { activeIndex: -1, total: 0, matches: [] };
       }
 
       let activeIndex: number;
@@ -184,18 +210,30 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
         activeIndex = nextMatch >= 0 ? nextMatch : direction < 0 ? matches.length - 1 : 0;
       }
 
-      const match = matches[activeIndex];
-      searchStateRef.current = { query, activeIndex, matches };
-      suppressSearchSelectionCopyRef.current = true;
-      term.scrollToLine(match.line);
-      term.select(match.column, match.line, match.length);
-      queueMicrotask(() => {
-        suppressSearchSelectionCopyRef.current = false;
-      });
-
-      return { activeIndex, total: matches.length };
+      return revealSearchMatch(term, query, matches, activeIndex);
     },
-    [clearSearch, termRef],
+    [clearSearch, revealSearchMatch, termRef],
+  );
+
+  const selectSearchResult = useCallback(
+    (index: number): TerminalSearchResult => {
+      const term = termRef.current;
+      const searchState = searchStateRef.current;
+      if (!term || !searchState || term.buffer.active.type === "alternate") {
+        return { activeIndex: -1, total: 0, matches: [] };
+      }
+
+      if (index < 0 || index >= searchState.matches.length) {
+        return {
+          activeIndex: searchState.activeIndex,
+          total: searchState.matches.length,
+          matches: searchState.matches,
+        };
+      }
+
+      return revealSearchMatch(term, searchState.query, searchState.matches, index);
+    },
+    [revealSearchMatch, termRef],
   );
 
   const localEchoEnabled = getEffectiveLocalEcho(terminalId);
@@ -283,9 +321,10 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
       scrollToLine: (line) => term.scrollToLine(line),
       scrollToBookmark: (target) => scrollToBookmarkLine(term, target),
       search,
+      selectSearchResult,
       clearSearch,
     });
-  }, [clearSearch, registerViewport, search, terminalId, termRef]);
+  }, [clearSearch, registerViewport, search, selectSearchResult, terminalId, termRef]);
 
   // Perf 010: paste chunking + confirmation. The batcher owns rAF pacing so
   // a single paste doesn't hold the TerminalManager mutex across one giant

@@ -1,35 +1,37 @@
-import { useRef, useState } from "react";
-import type { TerminalId } from "../../../models";
-import type { CreatedTerminalRef, LocalTerminalConfig, SshConfig } from "../../launch-config";
+import { useMemo, useRef, useState } from "react";
 import { isApplicationError } from "../../../models/applicationError";
-import { PlusIcon, FolderOpenIcon } from "../../../shared/icons/Icon";
+import { PlusIcon, ShellIcon, SshIcon, TerminalIcon } from "../../../shared/icons/Icon";
 import { useApplicationFeedback } from "../../../shared/ui/ApplicationFeedbackContext";
-import { CreateTerminalDialog } from "../../launch-config";
-import { SelectTerminalDialog } from "./dialogs/SelectTerminalDialog";
+import {
+  CreateTerminalDialog,
+  useSavedLaunchConfigs,
+  type CreatedTerminalRef,
+  type LocalTerminalConfig,
+  type SshConfig,
+} from "../../launch-config";
+import { selectTerminalManagerGroups } from "../../terminal";
 import "./PaneInitCard.css";
 
 export interface PaneInitCardProps {
-  onAttachExistingTerminal: (terminalId: TerminalId) => Promise<void>;
   onCreateLocal: (config: LocalTerminalConfig, save: boolean) => Promise<CreatedTerminalRef>;
   onCreateSsh: (config: SshConfig, save: boolean) => Promise<CreatedTerminalRef>;
   onCreateFromSavedConfig: (configId: string) => Promise<void>;
-  title?: string;
-  subtitle?: string;
 }
 
 export function PaneInitCard({
-  onAttachExistingTerminal,
   onCreateLocal,
   onCreateSsh,
   onCreateFromSavedConfig,
-  title = "Create a terminal",
-  subtitle = "Create new or open a saved terminal",
 }: PaneInitCardProps) {
   const feedback = useApplicationFeedback();
+  const { savedConfigs, groups } = useSavedLaunchConfigs();
   const [createDialogTab, setCreateDialogTab] = useState<"local" | "ssh" | null>(null);
-  const [showSelectDialog, setShowSelectDialog] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
+  const terminalItems = useMemo(
+    () => selectTerminalManagerGroups(savedConfigs, groups)[0]?.items ?? [],
+    [groups, savedConfigs],
+  );
 
   const startSubmitting = () => {
     if (isSubmittingRef.current) return false;
@@ -62,27 +64,10 @@ export function PaneInitCard({
   const handleCreateSsh = (config: SshConfig, save: boolean) =>
     handleCreate(() => onCreateSsh(config, save));
 
-  const handleSelectSession = async (terminalId: TerminalId) => {
-    if (!startSubmitting()) return;
-    try {
-      await onAttachExistingTerminal(terminalId);
-      setShowSelectDialog(false);
-    } catch (e) {
-      if (isApplicationError(e, "terminal-already-attached")) {
-        feedback.reportError("Terminal already attached", e);
-      } else {
-        feedback.reportError("Unable to attach terminal", e);
-      }
-    } finally {
-      endSubmitting();
-    }
-  };
-
   const handleSelectConfig = async (configId: string) => {
     if (!startSubmitting()) return;
     try {
       await onCreateFromSavedConfig(configId);
-      setShowSelectDialog(false);
     } catch (e) {
       if (isApplicationError(e, "terminal-already-attached")) {
         feedback.reportError("Terminal already attached", e);
@@ -96,40 +81,62 @@ export function PaneInitCard({
 
   return (
     <div className="pane-init-card">
-      <h2 className="pane-init-card-title">{title}</h2>
-      <p className="pane-init-card-subtitle">{subtitle}</p>
-      <div className="pane-init-card-options">
-        <button
-          className="pane-init-card-option"
-          type="button"
-          onClick={() => setCreateDialogTab("local")}
-        >
-          <PlusIcon size={32} />
-          <span className="pane-init-card-option-label">Create New</span>
-        </button>
-        <button
-          className="pane-init-card-option"
-          type="button"
-          onClick={() => setShowSelectDialog(true)}
-        >
-          <FolderOpenIcon size={32} />
-          <span className="pane-init-card-option-label">Open Saved</span>
-        </button>
+      <div className="pane-init-card-inner">
+        <div className="pane-init-card-heading">
+          <span className="pane-init-card-heading-icon" aria-hidden="true">
+            <TerminalIcon size={19} />
+          </span>
+          <div className="pane-init-card-heading-copy">
+            <h2 className="pane-init-card-title">Terminals</h2>
+            <p className="pane-init-card-subtitle">Choose a terminal to start.</p>
+          </div>
+        </div>
+        {terminalItems.length === 0 ? (
+          <p className="pane-init-card-empty">No terminals yet. Create one to get started.</p>
+        ) : (
+          <ul className="pane-init-card-terminal-list" aria-label="Terminals">
+            {terminalItems.map((terminal) => (
+              <li key={terminal.configId}>
+                <button
+                  type="button"
+                  className="pane-init-card-terminal"
+                  disabled={isSubmitting}
+                  onClick={() => handleSelectConfig(terminal.configId)}
+                >
+                  <span className="pane-init-card-terminal-icon" aria-hidden="true">
+                    {terminal.kind === "local" ? <ShellIcon size={18} /> : <SshIcon size={18} />}
+                  </span>
+                  <span className="pane-init-card-terminal-copy">
+                    <span className="pane-init-card-terminal-name">{terminal.name}</span>
+                    <span className="pane-init-card-terminal-detail">{terminal.detail}</span>
+                  </span>
+                  <span className="pane-init-card-terminal-kind">
+                    {terminal.kind === "local" ? "Shell" : "SSH"}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="pane-init-card-footer">
+          <button
+            className="btn btn--secondary pane-init-card-create"
+            type="button"
+            disabled={isSubmitting}
+            onClick={() => setCreateDialogTab("local")}
+          >
+            <PlusIcon size={16} />
+            <span>Create New</span>
+          </button>
+        </div>
+        <CreateTerminalDialog
+          isOpen={createDialogTab !== null}
+          onClose={() => setCreateDialogTab(null)}
+          onCreateLocal={handleCreateLocal}
+          onCreateSsh={handleCreateSsh}
+          initialTab={createDialogTab ?? "local"}
+        />
       </div>
-      <CreateTerminalDialog
-        isOpen={createDialogTab !== null}
-        onClose={() => setCreateDialogTab(null)}
-        onCreateLocal={handleCreateLocal}
-        onCreateSsh={handleCreateSsh}
-        initialTab={createDialogTab ?? "local"}
-      />
-      <SelectTerminalDialog
-        isOpen={showSelectDialog}
-        onClose={() => setShowSelectDialog(false)}
-        onSelectSession={handleSelectSession}
-        onSelectConfig={handleSelectConfig}
-        disabled={isSubmitting}
-      />
     </div>
   );
 }
