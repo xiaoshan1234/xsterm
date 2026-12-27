@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { isApplicationError } from "../../../models/applicationError";
-import { PlusIcon, ShellIcon, SshIcon, TerminalIcon } from "../../../shared/icons/Icon";
+import { PlusIcon, ShellIcon, SshIcon } from "../../../shared/icons/Icon";
 import { useApplicationFeedback } from "../../../shared/ui/ApplicationFeedbackContext";
 import {
   CreateTerminalDialog,
@@ -83,9 +83,6 @@ export function PaneInitCard({
     <div className="pane-init-card">
       <div className="pane-init-card-inner">
         <div className="pane-init-card-heading">
-          <span className="pane-init-card-heading-icon" aria-hidden="true">
-            <TerminalIcon size={19} />
-          </span>
           <div className="pane-init-card-heading-copy">
             <h2 className="pane-init-card-title">Terminals</h2>
             <p className="pane-init-card-subtitle">Choose a terminal to start.</p>

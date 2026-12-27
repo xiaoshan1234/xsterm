@@ -3,7 +3,6 @@ import type {
   EditablePaneNode,
   PaneSplitDirection,
   PaneTerminalRef,
-  SavedWindowConfig,
   SavedWorkspace,
   Window,
   Workspace,
@@ -13,7 +12,6 @@ export interface WorkspaceLayoutContextType {
   workspaces: Workspace[];
   activeWorkspaceId: WorkspaceId | null;
   savedWorkspaces: SavedWorkspace[];
-  savedWindowConfigs: SavedWindowConfig[];
   createWorkspaceFromSession: (
     terminalId: TerminalId,
     configId: string,
@@ -63,11 +61,6 @@ export interface WorkspaceLayoutContextType {
   closeWorkspace: (workspaceId: WorkspaceId) => void;
   deleteSavedWorkspace: (id: LaunchConfigId) => void;
   renameSavedWorkspace: (id: LaunchConfigId, name: string) => void;
-  saveWindow: (workspaceId: WorkspaceId, windowId: WindowId, name: string) => void;
-  saveAllWindows: (workspaceId: WorkspaceId) => void;
-  loadWindow: (savedWindowId: LaunchConfigId, workspaceId?: WorkspaceId) => Promise<Window>;
-  deleteSavedWindow: (id: LaunchConfigId) => void;
-  renameSavedWindow: (id: LaunchConfigId, name: string) => void;
   renameWindow: (workspaceId: WorkspaceId, windowId: WindowId, name: string) => void;
   reorderWindows: (workspaceId: WorkspaceId, fromIndex: number, toIndex: number) => void;
   closePane: (workspaceId: WorkspaceId, windowId: WindowId, paneId: PaneId) => Promise<void>;

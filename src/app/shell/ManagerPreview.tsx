@@ -102,21 +102,6 @@ export function ManagerPreview({ activeTool, onOpenDialog }: ManagerPreviewProps
         </PreviewManagerFrame>
       );
 
-    case "window-manager":
-      return (
-        <PreviewManagerFrame
-          footer={
-            <button type="button" className="btn btn--primary shell-manager-action">
-              <PlusIcon size={14} />
-              New Window
-            </button>
-          }
-        >
-          <ManagerItem title="Editor" />
-          <ManagerItem title="Server Logs" />
-        </PreviewManagerFrame>
-      );
-
     case "workspace-manager":
       return (
         <PreviewManagerFrame

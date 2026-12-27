@@ -34,10 +34,8 @@ export function RuntimeToolPanelContainer({
     launchConfig,
     tmuxRuntime,
     workspaceLayout,
-    activeWorkspace,
     terminalManagerGroups,
     tmuxManagerGroups,
-    windowManagerItems,
     workspaceManagerItems,
     terminalRuntime,
     runtimeStatus,
@@ -47,14 +45,10 @@ export function RuntimeToolPanelContainer({
   const {
     workspaces,
     savedWorkspaces,
-    savedWindowConfigs,
     setActiveWorkspace,
     createWindowFromSavedConfig,
-    createWindow,
-    loadWindow,
     loadWorkspace,
     createEmptyWorkspace,
-    deleteSavedWindow,
     deleteSavedWorkspace,
   } = workspaceLayout;
 
@@ -130,7 +124,6 @@ export function RuntimeToolPanelContainer({
       onFindQueryChange={onFindQueryChange}
       terminalManagerGroups={terminalManagerGroups}
       tmuxManagerGroups={tmuxManagerGroups}
-      windowManagerItems={windowManagerItems}
       workspaceManagerItems={workspaceManagerItems}
       bookmarkItems={bookmarkItems}
       activeTerminalId={activeTerminal?.id}
@@ -173,36 +166,6 @@ export function RuntimeToolPanelContainer({
       }}
       onRemoveConfig={removeConfig}
       onDetachTmuxConfig={detachTmuxConfig}
-      onCreateWindow={() => {
-        if (activeWorkspace) {
-          createWindow(activeWorkspace.id, undefined, undefined, undefined, "init");
-        }
-      }}
-      onLoadWindow={(configId) => {
-        if (activeWorkspace) {
-          void loadWindow(configId, activeWorkspace.id).catch((cause) =>
-            onError("Unable to load window", cause),
-          );
-        }
-      }}
-      onRenameWindow={(configId) => {
-        const config = savedWindowConfigs.find((candidate) => candidate.id === configId);
-        if (config) {
-          onOpenDialog({
-            kind: "rename-window",
-            configId,
-            defaultName: config.name,
-          });
-        }
-      }}
-      onDeleteWindow={(configId) =>
-        onRequestConfirm({
-          title: "Delete saved window?",
-          message: "The saved window snapshot will be removed. Running panes stay open.",
-          confirmLabel: "Delete",
-          action: () => deleteSavedWindow(configId),
-        })
-      }
       onCreateWorkspace={() => createEmptyWorkspace()}
       onOpenWorkspace={openWorkspace}
       onRenameWorkspace={(configId) => {

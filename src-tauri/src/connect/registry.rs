@@ -12,7 +12,6 @@ use crate::connect::files::{
     download_sftp_file, list_local_directory, list_sftp_directory, open_sftp_session,
     resolve_local_file_path, transfer_local_path, transfer_sftp_path,
 };
-use crate::connect::git::load_local_git_tree;
 use crate::connect::local::create_local_terminal;
 use crate::connect::ssh::create_ssh_terminal;
 use crate::connect::ssh_exec::upload_file_via_ssh;
@@ -21,7 +20,6 @@ use crate::connect::tmux::TmuxSession;
 use crate::feature::logging::terminal_log::TerminalLogRegistry;
 use crate::shared::capabilities::CapabilityFlags;
 use crate::shared::files::{FileDirectoryListing, FileTransferMode};
-use crate::shared::git::GitTreeSnapshot;
 use crate::shared::terminal::{
     build_local_image_path, build_remote_image_path, tmux_pane_info, LocalTerminalConfig,
     SplitDirection, SshConfig, TerminalInfo, TerminalKind, TerminalLoggingConfig,
@@ -502,22 +500,6 @@ impl TerminalRegistry {
             }
             TerminalKind::Wsl { .. } => {
                 Err("File operations are not yet available for WSL sessions".to_string())
-            }
-        }
-    }
-
-    pub(crate) async fn get_session_git_tree(&self, id: u32) -> Result<GitTreeSnapshot, String> {
-        let session = self.get(id)?;
-        match &session.info.kind {
-            TerminalKind::Local { cwd, .. } => load_local_git_tree(cwd).await,
-            TerminalKind::Ssh { .. } => {
-                Err("Git tree is not yet available for remote SSH sessions".to_string())
-            }
-            TerminalKind::TmuxPane { .. } => {
-                Err("Git tree is not yet available for tmux panes".to_string())
-            }
-            TerminalKind::Wsl { .. } => {
-                Err("Git tree is not yet available for WSL sessions".to_string())
             }
         }
     }

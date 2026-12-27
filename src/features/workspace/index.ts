@@ -1,17 +1,9 @@
 export {
-  selectWindowManagerItems,
   selectWorkspaceManagerItems,
-  type WindowManagerItemViewData,
   type WorkspaceManagerItemViewData,
 } from "./viewModels/managerViewModel";
 export { selectPaneLocations, type PaneLocationViewData } from "./viewModels/paneLocationViewModel";
-export {
-  SaveDialog,
-  SelectTerminalDialog,
-  WindowManagerPanel,
-  WorkspaceContainer,
-  WorkspaceManagerPanel,
-} from "./ui";
+export { SaveDialog, SelectTerminalDialog, WorkspaceContainer, WorkspaceManagerPanel } from "./ui";
 export {
   appendOrReplaceInitWindow,
   assertSessionNotUsedElsewhere,
@@ -51,11 +43,8 @@ export {
   type WindowSize,
 } from "./ports";
 export {
-  deleteSavedWindowConfig,
   deleteSavedWorkspace,
-  loadSavedWindowConfigs,
   loadSavedWorkspaces,
-  persistWindowConfigs,
   persistWorkspaces,
   usePersistenceActions,
   useWorkspaceState,

@@ -10,7 +10,6 @@ export type RuntimeDialog =
   | { kind: "edit-tmux"; config: EditableTmuxConfig }
   | { kind: "new-group" }
   | { kind: "edit-group"; groupId: number }
-  | { kind: "rename-window"; configId: LaunchConfigId; defaultName: string }
   | { kind: "rename-workspace"; configId: LaunchConfigId; defaultName: string }
   | { kind: "settings" }
   | null;

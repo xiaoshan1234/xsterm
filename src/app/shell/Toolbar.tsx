@@ -7,7 +7,6 @@ import {
   SessionIcon,
   SettingsIcon,
   SearchIcon,
-  WindowIcon,
   WorkspaceIcon,
 } from "../../shared/icons/Icon";
 import { TOOL_ORDER, type ToolId } from "./types";
@@ -24,7 +23,6 @@ const TOOL_DEFINITIONS = {
   files: { id: "files", label: "Files", icon: FolderIcon },
   "command-notes": { id: "command-notes", label: "Command Notes", icon: NoteIcon },
   "tmux-manager": { id: "tmux-manager", label: "Tmux Manager", icon: SessionIcon },
-  "window-manager": { id: "window-manager", label: "Window Manager", icon: WindowIcon },
   "workspace-manager": {
     id: "workspace-manager",
     label: "Workspace Manager",

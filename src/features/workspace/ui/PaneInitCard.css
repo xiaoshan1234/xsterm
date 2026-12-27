@@ -34,47 +34,31 @@
   background: var(--canvas-soft);
 }
 
-.pane-init-card-heading,
+.pane-init-card-heading {
+  display: flex;
+  justify-content: center;
+}
+
 .pane-init-card-heading-copy {
   display: flex;
   flex-direction: column;
   align-items: center;
-}
-
-.pane-init-card-heading {
-  flex-direction: row;
-  gap: var(--space-sm);
-}
-
-.pane-init-card-heading-copy {
-  align-items: flex-start;
   gap: var(--space-xxs);
 }
 
-.pane-init-card-heading-icon {
-  display: inline-grid;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: var(--radius-md);
-  background: var(--surface-strong);
-  color: var(--muted);
-}
-
 .pane-init-card-title {
+  margin: 0;
+  color: var(--ink);
   font-size: 17px;
   font-weight: 500;
-  color: var(--ink);
-  margin: 0;
-  text-align: left;
+  text-align: center;
 }
 
 .pane-init-card-subtitle {
+  margin: 0;
   color: var(--muted);
   font-size: 12px;
-  margin: 0;
-  text-align: left;
+  text-align: center;
 }
 
 .pane-init-card-terminal-list {

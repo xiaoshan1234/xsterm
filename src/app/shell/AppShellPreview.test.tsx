@@ -130,21 +130,6 @@ describe("AppShellPreview", () => {
     expect(screen.getByRole("region", { name: "Global text sender" })).toBeTruthy();
   });
 
-  it("switches the right sidebar between command history and Git", () => {
-    render(<AppShellPreview />);
-
-    expect(screen.getByRole("button", { name: "History" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    expect(screen.getByRole("list", { name: "Recent commands" })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "Git" }));
-
-    expect(screen.getByRole("button", { name: "Git" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByLabelText("Git file tree")).toBeTruthy();
-    expect(screen.queryByRole("list", { name: "Recent commands" })).toBeNull();
-  });
-
   it("toggles the shell regions from the View menu", () => {
     const { container } = render(<AppShellPreview />);
 
@@ -175,7 +160,6 @@ describe("AppShellPreview", () => {
     expect(screen.getByRole("region", { name: "Global text sender" })).toBeTruthy();
     expect(container.querySelector(".shell-bottom-bar")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Git" }));
     fireEvent.click(screen.getByRole("button", { name: "View" }));
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Right Area" }));
     expect(screen.queryByRole("complementary", { name: "Right sidebar" })).toBeNull();
@@ -183,7 +167,9 @@ describe("AppShellPreview", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "View" }));
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Right Area" }));
-    expect(screen.getByRole("button", { name: "Git" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "History" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
   });
 
   it("opens Settings as a dialog instead of a sidebar panel", () => {

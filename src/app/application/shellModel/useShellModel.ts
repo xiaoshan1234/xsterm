@@ -11,11 +11,7 @@ import {
   selectTmuxStatusControllers,
   useTmuxRuntime,
 } from "../../../features/tmux";
-import {
-  selectWindowManagerItems,
-  selectWorkspaceManagerItems,
-  useWorkspaceLayout,
-} from "../../../features/workspace";
+import { selectWorkspaceManagerItems, useWorkspaceLayout } from "../../../features/workspace";
 import { selectShellStatus } from "./shellStatusViewModel";
 
 export function useShellModel() {
@@ -27,7 +23,7 @@ export function useShellModel() {
   const { terminals, getTerminalSize } = terminalRuntime;
   const { openTmuxSessions } = tmuxRuntime;
   const { savedConfigs, groups } = launchConfig;
-  const { workspaces, activeWorkspaceId, savedWorkspaces, savedWindowConfigs } = workspaceLayout;
+  const { workspaces, activeWorkspaceId, savedWorkspaces } = workspaceLayout;
 
   const activeWorkspace = useMemo(
     () =>
@@ -65,11 +61,6 @@ export function useShellModel() {
     [activeWorkspace, getTerminalSize, terminals, tmuxStatusControllers],
   );
 
-  const windowManagerItems = useMemo(
-    () => selectWindowManagerItems(savedWindowConfigs),
-    [savedWindowConfigs],
-  );
-
   const workspaceManagerItems = useMemo(
     () => selectWorkspaceManagerItems(savedWorkspaces, workspaces),
     [savedWorkspaces, workspaces],
@@ -89,7 +80,6 @@ export function useShellModel() {
     terminalManagerGroups,
     tmuxManagerGroups,
     runtimeStatus,
-    windowManagerItems,
     workspaceManagerItems,
     paneTargetOptions,
   };

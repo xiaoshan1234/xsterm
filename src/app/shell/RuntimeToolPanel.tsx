@@ -5,13 +5,10 @@ import { FileBrowserPanel } from "../../features/files";
 import type { SessionFileOpener } from "../../features/file-opening";
 import type { TerminalManagerGroupViewData } from "../../features/terminal";
 import type { TmuxManagerGroupViewData } from "../../features/tmux";
-import type {
-  WindowManagerItemViewData,
-  WorkspaceManagerItemViewData,
-} from "../../features/workspace";
+import type { WorkspaceManagerItemViewData } from "../../features/workspace";
 import { TerminalManagerPanel } from "../../features/terminal";
 import { TmuxManagerPanel } from "../../features/tmux";
-import { WindowManagerPanel, WorkspaceManagerPanel } from "../../features/workspace";
+import { WorkspaceManagerPanel } from "../../features/workspace";
 import { BookmarksPanel, type BookmarkItemViewData } from "./BookmarksPanel";
 import { FindPanel } from "./FindPanel";
 
@@ -21,7 +18,6 @@ interface RuntimeToolPanelProps {
   onFindQueryChange: (query: string) => void;
   terminalManagerGroups: readonly TerminalManagerGroupViewData[];
   tmuxManagerGroups: readonly TmuxManagerGroupViewData[];
-  windowManagerItems: readonly WindowManagerItemViewData[];
   workspaceManagerItems: readonly WorkspaceManagerItemViewData[];
   bookmarkItems: readonly BookmarkItemViewData[];
   activeTerminalId?: TerminalId;
@@ -41,10 +37,6 @@ interface RuntimeToolPanelProps {
   onEditTmuxConfig: (configId: string) => void;
   onRemoveConfig: (configId: string) => void;
   onDetachTmuxConfig: (configId: string) => void;
-  onCreateWindow: () => void;
-  onLoadWindow: (configId: LaunchConfigId) => void;
-  onRenameWindow: (configId: LaunchConfigId) => void;
-  onDeleteWindow: (configId: LaunchConfigId) => void;
   onCreateWorkspace: () => void;
   onOpenWorkspace: (configId: LaunchConfigId, isLoaded: boolean) => void;
   onRenameWorkspace: (configId: LaunchConfigId) => void;
@@ -58,7 +50,6 @@ export function RuntimeToolPanel({
   onFindQueryChange,
   terminalManagerGroups,
   tmuxManagerGroups,
-  windowManagerItems,
   workspaceManagerItems,
   bookmarkItems,
   activeTerminalId,
@@ -78,10 +69,6 @@ export function RuntimeToolPanel({
   onEditTmuxConfig,
   onRemoveConfig,
   onDetachTmuxConfig,
-  onCreateWindow,
-  onLoadWindow,
-  onRenameWindow,
-  onDeleteWindow,
   onCreateWorkspace,
   onOpenWorkspace,
   onRenameWorkspace,
@@ -135,16 +122,6 @@ export function RuntimeToolPanel({
           onEditConfig={onEditTmuxConfig}
           onRemoveConfig={onRemoveConfig}
           onDetachConfig={onDetachTmuxConfig}
-        />
-      );
-    case "window-manager":
-      return (
-        <WindowManagerPanel
-          items={windowManagerItems}
-          onNewWindow={onCreateWindow}
-          onLoad={onLoadWindow}
-          onRename={onRenameWindow}
-          onDelete={onDeleteWindow}
         />
       );
     case "workspace-manager":

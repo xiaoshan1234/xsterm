@@ -17,7 +17,6 @@ interface WindowTabBarProps {
   onSelect: (windowId: WindowId) => void;
   onAdd: () => void;
   onSaveAll: () => void;
-  onSaveWindow: (windowId: WindowId) => void;
   onCloseWindow: (windowId: WindowId) => void;
   onRenameWindow: (windowId: WindowId) => void;
 }
@@ -29,7 +28,6 @@ export function WindowTabBar({
   onSelect,
   onAdd,
   onSaveAll,
-  onSaveWindow,
   onCloseWindow,
   onRenameWindow,
 }: WindowTabBarProps) {
@@ -170,7 +168,6 @@ export function WindowTabBar({
             isDragging={draggingIndex === index}
             dropIndicatorPosition={dropTarget?.index === index ? dropTarget.position : null}
             onSelect={() => onSelect(window.id)}
-            onSave={() => onSaveWindow(window.id)}
             onClose={() => onCloseWindow(window.id)}
             onRename={() => onRenameWindow(window.id)}
             onMouseDown={handleTabMouseDown(index)}
@@ -201,7 +198,6 @@ interface WindowTabProps {
   isDragging?: boolean;
   dropIndicatorPosition?: "before" | "after" | null;
   onSelect: () => void;
-  onSave: () => void;
   onRename: () => void;
   onClose: () => void;
   onMouseDown?: (e: React.MouseEvent) => void;
@@ -214,14 +210,12 @@ export function WindowTab({
   isDragging,
   dropIndicatorPosition,
   onSelect,
-  onSave,
   onRename,
   onClose,
   onMouseDown,
 }: WindowTabProps) {
   const contextMenuItems: ContextMenuItem[] = [
     { label: "Rename", onClick: onRename },
-    { label: "Save as Window Config", onClick: onSave },
     { label: "Close", onClick: onClose, danger: true },
   ];
 

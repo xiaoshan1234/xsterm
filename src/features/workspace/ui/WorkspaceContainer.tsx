@@ -39,7 +39,6 @@ export function WorkspaceContainer({ workspace }: WorkspaceContainerProps) {
     createWindow,
     closeWindow,
     renameWindow,
-    saveWindow,
     saveWorkspace,
     savedWorkspaces,
   } = useWorkspaceLayout();
@@ -49,7 +48,6 @@ export function WorkspaceContainer({ workspace }: WorkspaceContainerProps) {
     workspace.windows[0] ??
     null;
 
-  const [savingWindowId, setSavingWindowId] = useState<WindowId | null>(null);
   const [renamingWindow, setRenamingWindow] = useState<{ id: WindowId; name: string } | null>(null);
   const [showSaveWorkspaceDialog, setShowSaveWorkspaceDialog] = useState(false);
 
@@ -100,7 +98,6 @@ export function WorkspaceContainer({ workspace }: WorkspaceContainerProps) {
         onSelect={(windowId) => setActiveWindow(workspace.id, windowId)}
         onAdd={() => createWindow(workspace.id, undefined, undefined, undefined, "init")}
         onSaveAll={handleSaveAll}
-        onSaveWindow={(windowId) => setSavingWindowId(windowId)}
         onCloseWindow={(windowId) => closeWindow(workspace.id, windowId)}
         onRenameWindow={(windowId) => {
           const window = workspace.windows.find((w) => w.id === windowId);
@@ -130,18 +127,6 @@ export function WorkspaceContainer({ workspace }: WorkspaceContainerProps) {
           )}
         </div>
       ))}
-      {savingWindowId && (
-        <SaveDialog
-          isOpen={true}
-          onClose={() => setSavingWindowId(null)}
-          onSave={(name) => {
-            saveWindow(workspace.id, savingWindowId, name);
-            setSavingWindowId(null);
-          }}
-          defaultName={activeWindow?.name ?? "Window"}
-          title="Save Window Config"
-        />
-      )}
       {renamingWindow && (
         <SaveDialog
           isOpen={true}

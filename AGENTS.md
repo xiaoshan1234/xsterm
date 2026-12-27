@@ -87,7 +87,7 @@ xsterm 是一个 **Tauri 2 桌面终端模拟器**：前端 React 19 + TypeScrip
 
 ## 6. 持久化与日志
 
-- 当前实际存储文件是 `terminals.json`（`savedConfigs`、`groups`、`nextGroupId`、`savedWindowConfigs`、`savedWorkspaces`）、`settings.json`、`ui-shell.json` 和 `log_config.json`。
+- 当前实际存储文件是 `terminals.json`（`savedConfigs`、`groups`、`nextGroupId`、`savedWorkspaces`）、`settings.json`、`ui-shell.json` 和 `log_config.json`。
 - `src/infra/storage/jsonStore.ts` 只提供通用 key/value 持久化；领域 schema、迁移、校验归属对应 feature 的 `persistence/`。
 - app 层通过 `LaunchConfigRepository`、`WorkspaceRepository`、`SettingsRepository` 消费持久化能力；新代码不要直接依赖 feature 的具体 storage 文件。
 - 加载失败进入 `ApplicationBootstrapScreen`；异步保存失败写入 `ApplicationPersistenceStatus` 并由运行时错误对话框展示，不要只留 `console.error`。

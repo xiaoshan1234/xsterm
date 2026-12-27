@@ -12,7 +12,6 @@ import type {
 import type { TerminalRuntimeContextType, TerminalState } from "../../../features/terminal";
 import type { TmuxRuntimeState } from "../../../features/tmux";
 import type {
-  SavedWindowConfig,
   SavedWorkspace,
   WorkspaceLayoutContextType,
   WorkspaceState,
@@ -42,7 +41,6 @@ export interface ApplicationPersistence {
   updateConfigs: (updater: (prev: SavedTerminalConfig[]) => SavedTerminalConfig[]) => void;
   updateGroups: (updater: (prev: TerminalGroup[]) => TerminalGroup[], nextId?: number) => void;
   persistSavedWorkspaces: (workspacesData: SavedWorkspace[]) => void;
-  persistSavedWindowConfigs: (windowConfigs: SavedWindowConfig[]) => void;
 }
 
 export interface ApplicationPersistenceSaveError {

@@ -12,7 +12,7 @@ describe("RightSidebar", () => {
       <RightSidebar
         panels={[
           { id: "history", label: "History", icon: <span>H</span>, content: "Recent commands" },
-          { id: "git", label: "Git", icon: <span>G</span>, content: "Repository tree" },
+          { id: "details", label: "Details", icon: <span>D</span>, content: "Item details" },
         ]}
       />,
     );
@@ -22,10 +22,12 @@ describe("RightSidebar", () => {
     );
     expect(screen.getByText("Recent commands")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Git" }));
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
 
-    expect(screen.getByRole("button", { name: "Git" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByText("Repository tree")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Details" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.getByText("Item details")).toBeTruthy();
     expect(screen.queryByText("Recent commands")).toBeNull();
   });
 

@@ -53,7 +53,6 @@ export function ApplicationProvider({ children }: { children: ReactNode }) {
     setGroups: state.launchConfig.setGroups,
     setNextGroupId: state.launchConfig.setNextGroupId,
     setSavedWorkspaces: state.workspace.setSavedWorkspaces,
-    setSavedWindowConfigs: state.workspace.setSavedWindowConfigs,
     setGlobalLocalEcho: state.preferences.setGlobalLocalEcho,
     setKeybindingsOverrides: state.preferences.setKeybindingsOverrides,
     setFileOpenPrograms: state.preferences.setFileOpenPrograms,

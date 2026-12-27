@@ -8,7 +8,7 @@ import {
   type SetStateAction,
 } from "react";
 import type { WorkspaceId } from "../../../models";
-import type { SavedWindowConfig, SavedWorkspace, Workspace } from "../contracts";
+import type { SavedWorkspace, Workspace } from "../contracts";
 
 export interface WorkspaceState {
   workspaces: Workspace[];
@@ -18,15 +18,12 @@ export interface WorkspaceState {
   setActiveWorkspaceId: Dispatch<SetStateAction<WorkspaceId | null>>;
   savedWorkspaces: SavedWorkspace[];
   setSavedWorkspaces: Dispatch<SetStateAction<SavedWorkspace[]>>;
-  savedWindowConfigs: SavedWindowConfig[];
-  setSavedWindowConfigs: Dispatch<SetStateAction<SavedWindowConfig[]>>;
 }
 
 export function useWorkspaceState(): WorkspaceState {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<WorkspaceId | null>(null);
   const [savedWorkspaces, setSavedWorkspaces] = useState<SavedWorkspace[]>([]);
-  const [savedWindowConfigs, setSavedWindowConfigs] = useState<SavedWindowConfig[]>([]);
   const workspacesRef = useRef(workspaces);
 
   useEffect(() => {
@@ -59,7 +56,5 @@ export function useWorkspaceState(): WorkspaceState {
     setActiveWorkspaceId,
     savedWorkspaces,
     setSavedWorkspaces,
-    savedWindowConfigs,
-    setSavedWindowConfigs,
   };
 }

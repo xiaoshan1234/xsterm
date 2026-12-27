@@ -11,7 +11,7 @@ interface RollbackDeps {
 }
 
 /**
- * Builds an async rollback function used by `loadWorkspace` / `loadWindow`
+ * Builds an async rollback function used by `loadWorkspace`
  * to undo partially-created terminals when a snapshot fails to reconstruct.
  *
  * Closes every terminal in `configIdToSession` (best effort), then prunes them

@@ -61,8 +61,8 @@ export function SettingsPanel() {
             onChange={(value) => updateFileOpenProgram("video", value ?? "")}
           />
           <p className="settings-section-hint">
-            Used when a file is opened from Files or the Git tree. Leave a field empty to use the
-            system default program.
+            Used when a file is opened from Files. Leave a field empty to use the system default
+            program.
           </p>
         </div>
       </section>

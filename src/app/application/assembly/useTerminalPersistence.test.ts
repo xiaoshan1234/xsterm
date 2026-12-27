@@ -13,9 +13,7 @@ const mocks = vi.hoisted(() => ({
   loadFileOpenPrograms: vi.fn<() => Promise<FileOpenPrograms | undefined>>(async () => undefined),
   persistFileOpenPrograms: vi.fn(async () => undefined),
   loadSavedWorkspaces: vi.fn(async () => []),
-  loadSavedWindowConfigs: vi.fn(async () => []),
   persistWorkspaces: vi.fn(async () => undefined),
-  persistWindowConfigs: vi.fn(async () => undefined),
 }));
 
 function createOptions() {
@@ -24,7 +22,6 @@ function createOptions() {
     setGroups: vi.fn(),
     setNextGroupId: vi.fn(),
     setSavedWorkspaces: vi.fn(),
-    setSavedWindowConfigs: vi.fn(),
     setGlobalLocalEcho: vi.fn(),
     setKeybindingsOverrides: vi.fn(),
     setFileOpenPrograms: vi.fn(),
@@ -41,9 +38,7 @@ function createOptions() {
       persistGroups: vi.fn(async () => undefined),
     },
     workspaceRepository: {
-      loadWindowConfigs: mocks.loadSavedWindowConfigs,
       loadWorkspaces: mocks.loadSavedWorkspaces,
-      persistWindowConfigs: mocks.persistWindowConfigs,
       persistWorkspaces: mocks.persistWorkspaces,
     },
     settingsRepository: {
@@ -66,9 +61,7 @@ describe("useTerminalPersistence", () => {
     mocks.loadFileOpenPrograms.mockReset().mockResolvedValue(undefined);
     mocks.persistFileOpenPrograms.mockReset().mockResolvedValue(undefined);
     mocks.loadSavedWorkspaces.mockReset().mockResolvedValue([]);
-    mocks.loadSavedWindowConfigs.mockReset().mockResolvedValue([]);
     mocks.persistWorkspaces.mockReset().mockResolvedValue(undefined);
-    mocks.persistWindowConfigs.mockReset().mockResolvedValue(undefined);
   });
 
   afterEach(() => {

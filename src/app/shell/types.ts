@@ -4,7 +4,6 @@ export type ToolId =
   | "command-notes"
   | "terminal-manager"
   | "tmux-manager"
-  | "window-manager"
   | "workspace-manager"
   | "bookmarks";
 
@@ -14,7 +13,6 @@ export const TOOL_ORDER: readonly ToolId[] = [
   "files",
   "command-notes",
   "tmux-manager",
-  "window-manager",
   "workspace-manager",
   "bookmarks",
 ];
@@ -46,7 +44,6 @@ export const TOOL_TITLES: Readonly<Record<ToolId, string>> = {
   "command-notes": "Command Notes",
   "terminal-manager": "Terminal Manager",
   "tmux-manager": "Tmux Manager",
-  "window-manager": "Window Manager",
   "workspace-manager": "Workspace Manager",
   bookmarks: "Bookmarks",
 };

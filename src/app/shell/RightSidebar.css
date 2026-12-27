@@ -127,13 +127,3 @@
   background: var(--bg-hover);
   color: var(--ink);
 }
-
-.shell-right-sidebar-preview-tree {
-  margin: 0;
-  padding: var(--space-sm);
-  color: var(--body);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.7;
-  white-space: pre-wrap;
-}

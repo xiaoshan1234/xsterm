@@ -49,7 +49,6 @@ export function RuntimeOverlays({
     attachTmuxSession,
     createGroup,
     renameGroup,
-    renameSavedWindow,
     renameSavedWorkspace,
     saveTerminalConfig,
     saveTmuxConfig,
@@ -115,16 +114,6 @@ export function RuntimeOverlays({
             renameGroup(groupId, name);
             onCloseDialog();
           }}
-        />
-      )}
-      {!error && dialog?.kind === "rename-window" && (
-        <SaveDialog
-          isOpen
-          onClose={onCloseDialog}
-          onSave={(name) => renameSavedWindow(dialog.configId, name)}
-          defaultName={dialog.defaultName}
-          title="Rename Window"
-          label="Window Name"
         />
       )}
       {!error && dialog?.kind === "rename-workspace" && (

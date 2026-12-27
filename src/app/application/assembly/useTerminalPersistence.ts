@@ -15,7 +15,7 @@ import {
   type WorkspaceRepository,
 } from "../../../features/workspace";
 import type { SavedTerminalConfig, TerminalGroup } from "../../../features/launch-config";
-import type { SavedWindowConfig, SavedWorkspace } from "../../../features/workspace";
+import type { SavedWorkspace } from "../../../features/workspace";
 import type { ApplicationPersistence, ApplicationPersistenceSaveError } from "./types";
 
 interface UseApplicationPersistenceOptions {
@@ -26,9 +26,6 @@ interface UseApplicationPersistenceOptions {
   setNextGroupId: (value: number | ((prev: number) => number)) => void;
   setSavedWorkspaces: (
     value: SavedWorkspace[] | ((prev: SavedWorkspace[]) => SavedWorkspace[]),
-  ) => void;
-  setSavedWindowConfigs: (
-    value: SavedWindowConfig[] | ((prev: SavedWindowConfig[]) => SavedWindowConfig[]),
   ) => void;
   setGlobalLocalEcho: (value: boolean | ((prev: boolean) => boolean)) => void;
   setKeybindingsOverrides: (
@@ -53,7 +50,6 @@ export function useTerminalPersistence({
   setGroups,
   setNextGroupId,
   setSavedWorkspaces,
-  setSavedWindowConfigs,
   setGlobalLocalEcho,
   setKeybindingsOverrides,
   setFileOpenPrograms,
@@ -110,26 +106,13 @@ export function useTerminalPersistence({
     [reportSaveError, workspaceRepo],
   );
 
-  const persistSavedWindowConfigs = useCallback(
-    (configs: SavedWindowConfig[]) => {
-      void workspaceRepo.persistWindowConfigs(configs).catch((cause) => {
-        reportSaveError("workspace", "save window configurations", cause);
-      });
-    },
-    [reportSaveError, workspaceRepo],
-  );
-
   useEffect(() => {
     let isCancelled = false;
     const init = async () => {
       try {
-        const [workspacesData, windowConfigs] = await Promise.all([
-          workspaceRepo.loadWorkspaces(),
-          workspaceRepo.loadWindowConfigs(),
-        ]);
+        const workspacesData = await workspaceRepo.loadWorkspaces();
         if (isCancelled) return;
         setSavedWorkspaces(workspacesData);
-        setSavedWindowConfigs(windowConfigs);
       } catch (cause) {
         if (!isCancelled) {
           setWorkspaceError(cause instanceof Error ? cause.message : String(cause));
@@ -142,7 +125,7 @@ export function useTerminalPersistence({
     return () => {
       isCancelled = true;
     };
-  }, [setSavedWorkspaces, setSavedWindowConfigs, workspaceRepo]);
+  }, [setSavedWorkspaces, workspaceRepo]);
 
   useEffect(() => {
     let isCancelled = false;
@@ -225,6 +208,5 @@ export function useTerminalPersistence({
     saveError,
     clearSaveError,
     persistSavedWorkspaces,
-    persistSavedWindowConfigs,
   };
 }

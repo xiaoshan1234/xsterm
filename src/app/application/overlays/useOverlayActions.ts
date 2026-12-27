@@ -10,7 +10,7 @@ export function useOverlayActions() {
   const { createLocalSession, createSshSession } = useTerminalRuntime();
   const { createTmuxSession, attachTmuxSession } = useTmuxRuntime();
   const { groups, createGroup, moveConfigToGroup, renameGroup } = useSavedLaunchConfigs();
-  const { renameSavedWindow, renameSavedWorkspace } = useWorkspaceLayout();
+  const { renameSavedWorkspace } = useWorkspaceLayout();
 
   const saveTerminalConfig = (config: EditableTerminalConfig, groupId: number | null) => {
     moveConfigToGroup(config.id, groupId);
@@ -29,7 +29,6 @@ export function useOverlayActions() {
     createGroup,
     moveConfigToGroup,
     renameGroup,
-    renameSavedWindow,
     renameSavedWorkspace,
     saveTerminalConfig,
     saveTmuxConfig,

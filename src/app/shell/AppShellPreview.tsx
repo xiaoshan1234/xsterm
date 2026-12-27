@@ -24,7 +24,7 @@ import {
   type ToolId,
 } from "./types";
 import { type ShellStatusViewData } from "../application/shellModel/shellStatusViewModel";
-import { GitBranchIcon, HistoryIcon } from "../../shared/icons/Icon";
+import { HistoryIcon } from "../../shared/icons/Icon";
 import { RightSidebar } from "./RightSidebar";
 import { BottomTerminalPanel } from "./BottomTerminalPanel";
 
@@ -169,16 +169,6 @@ export function AppShellPreview() {
                   <li>npm run dev</li>
                   <li>cargo test</li>
                 </ul>
-              ),
-            },
-            {
-              id: "git-tree",
-              label: "Git",
-              icon: <GitBranchIcon size={15} />,
-              content: (
-                <pre className="shell-right-sidebar-preview-tree" aria-label="Git file tree">
-                  {".\n├─ src/\n│  ├─ app/\n│  │  └─ shell/\n│  └─ features/\n└─ package.json"}
-                </pre>
               ),
             },
           ]}

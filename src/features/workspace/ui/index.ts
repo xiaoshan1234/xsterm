@@ -1,4 +1,3 @@
-export * from "./WindowManagerPanel";
 export * from "./WorkspaceManagerPanel";
 export * from "./WorkspaceContainer";
 export * from "./WindowTabBar";

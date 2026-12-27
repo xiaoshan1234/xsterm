@@ -60,8 +60,9 @@ export const LayoutIcon = icon(
 export const WorkspaceIcon = icon(
   "0 0 24 24",
   <>
-    <rect x="3" y="3" width="18" height="18" rx="2" />
-    <path d="M7 8l1.8 8L12 11l3.2 5L17 8" />
+    <path d="M12 3.5 21 8l-9 4.5L3 8l9-4.5Z" />
+    <path d="m3 12 9 4.5 9-4.5" />
+    <path d="m3 16 9 4.5 9-4.5" />
   </>,
 );
 
@@ -125,15 +126,6 @@ export const SaveIcon = icon(
     <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
     <polyline points="17 21 17 13 7 13 7 21" />
     <polyline points="7 3 7 8 15 8" />
-  </>,
-);
-
-export const WindowIcon = icon(
-  "0 0 24 24",
-  <>
-    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-    <line x1="3" y1="9" x2="21" y2="9" />
-    <line x1="9" y1="21" x2="9" y2="9" />
   </>,
 );
 
@@ -226,16 +218,5 @@ export const HistoryIcon = icon(
     <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
     <polyline points="3 3 3 8 8 8" />
     <polyline points="12 7 12 12 15 14" />
-  </>,
-);
-
-export const GitBranchIcon = icon(
-  "0 0 24 24",
-  <>
-    <circle cx="6" cy="4" r="2" />
-    <circle cx="6" cy="18" r="2" />
-    <circle cx="18" cy="8" r="2" />
-    <path d="M6 6v10" />
-    <path d="M18 10c0 4-6 2-10 4" />
   </>,
 );

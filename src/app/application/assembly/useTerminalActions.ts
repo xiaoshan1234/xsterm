@@ -35,9 +35,7 @@ export function useTerminalActions({
     setActiveWorkspaceId,
     activeWorkspaceId,
     savedWorkspaces,
-    savedWindowConfigs,
     setSavedWorkspaces,
-    setSavedWindowConfigs,
   } = state.workspace;
   const {
     tmuxControllerConfigsRef,
@@ -47,8 +45,7 @@ export function useTerminalActions({
     syncOpenTmuxSessions,
     setTmuxControllerErrors,
   } = state.tmux;
-  const { updateConfigs, updateGroups, persistSavedWorkspaces, persistSavedWindowConfigs } =
-    sessionPersistence;
+  const { updateConfigs, updateGroups, persistSavedWorkspaces } = sessionPersistence;
 
   const createTerminalFromSavedConfig = useSavedConfigTerminalOpen({
     savedConfigs,
@@ -123,17 +120,14 @@ export function useTerminalActions({
 
   const workspacePersistence = usePersistenceActions({
     savedWorkspaces,
-    savedWindowConfigs,
     workspacesRef,
     terminalsRef,
     setWorkspaces,
     setActiveWorkspaceId,
     setSavedWorkspaces,
-    setSavedWindowConfigs,
     setTerminals,
     establishingTerminalsRef,
     persistSavedWorkspaces,
-    persistSavedWindowConfigs,
     openFromConfigInternal: createTerminalFromSavedConfig,
     closeTerminal: terminalSessionActions.closeTerminal,
   });

@@ -1,5 +1,4 @@
 pub(crate) mod files;
-pub(crate) mod git;
 pub(crate) mod logging;
 pub(crate) mod terminal;
 pub(crate) mod tmux;
@@ -9,7 +8,6 @@ pub fn all_handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'st
         files::list_session_directory,
         files::transfer_session_path,
         files::open_session_file,
-        git::get_session_git_tree,
         terminal::create_local_terminal,
         terminal::create_ssh_terminal,
         tmux::create_tmux_session,

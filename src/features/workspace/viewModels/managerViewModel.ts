@@ -1,27 +1,11 @@
 import type { LaunchConfigId } from "../../../models";
-import type { SavedWindowConfig, SavedWorkspace, Workspace } from "../contracts";
-
-export interface WindowManagerItemViewData {
-  configId: LaunchConfigId;
-  name: string;
-  paneCount: number;
-}
+import type { SavedWorkspace, Workspace } from "../contracts";
 
 export interface WorkspaceManagerItemViewData {
   configId: LaunchConfigId;
   name: string;
   windowCount: number;
   isLoaded: boolean;
-}
-
-export function selectWindowManagerItems(
-  savedWindows: readonly SavedWindowConfig[],
-): readonly WindowManagerItemViewData[] {
-  return savedWindows.map((window) => ({
-    configId: window.id,
-    name: window.name,
-    paneCount: countLeaves(window.rootPane),
-  }));
 }
 
 export function selectWorkspaceManagerItems(
@@ -47,9 +31,4 @@ export function selectWorkspaceManagerItems(
           liveWorkspace.savedWorkspaceId === workspace.id || liveWorkspace.name === workspace.name,
       ),
   }));
-}
-
-function countLeaves(node: SavedWindowConfig["rootPane"]): number {
-  if (node.type === "leaf") return 1;
-  return (node.children ?? []).reduce((count, child) => count + countLeaves(child), 0);
 }
