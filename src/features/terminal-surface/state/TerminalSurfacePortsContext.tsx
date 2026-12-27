@@ -46,6 +46,7 @@ export interface TerminalSurfacePorts {
   };
   history: {
     recordCommand: (terminalId: TerminalId, command: string) => void;
+    reportCommandInput: (terminalId: TerminalId, command: string, isReplaceable: boolean) => void;
   };
 }
 

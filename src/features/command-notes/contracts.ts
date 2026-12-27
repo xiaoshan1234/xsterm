@@ -32,6 +32,11 @@ export interface CommandNotesContextValue {
   groups: readonly CommandNoteGroup[];
   notes: readonly CommandNote[];
   history: readonly CommandHistoryEntry[];
+  historyQuery: string;
+  historyInputText: string;
+  historyInputReplaceable: boolean;
+  setHistoryQuery: (query: string) => void;
+  syncHistoryInput: (input: string, isReplaceable: boolean) => void;
   addNote: (command: string, groupId: string) => void;
   removeNote: (noteId: string) => void;
   moveNote: (noteId: string, groupId: string) => void;

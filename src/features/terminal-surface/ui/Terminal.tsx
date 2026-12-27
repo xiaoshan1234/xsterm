@@ -12,13 +12,14 @@ import type { TerminalId } from "../../../models";
 import { useTheme } from "../../../shared/theme/ThemeContext";
 import type { TerminalBookmark, TerminalProperties } from "../../../features/terminal";
 import { frontendLogger as logger } from "../../../infra";
-import { useXterm } from "./useXterm";
+import { useXterm, type XTermCustomKeyEventHandler } from "./useXterm";
 import { useTauriTerminalOutput } from "./useTauriTerminalOutput";
 import { useTerminalResize } from "./useTerminalResize";
 import { useTerminalGutter } from "./useTerminalGutter";
 import { scrollToBookmarkLine } from "./bookmarkScroll";
 import { usePasteBatcher } from "./usePasteBatcher";
 import { filterTerminalInput } from "./terminalInput";
+import { buildHistoryInputReplacement } from "./historyInputCompletion";
 import { countLines } from "./textTransform";
 import { refreshTui } from "./refreshTui";
 import {
@@ -100,8 +101,14 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
     () => (bookmarks ? bookmarks.map((bookmark) => bookmark.line) : []),
     [bookmarks],
   );
+  const customKeyEventHandlerRef = useRef<XTermCustomKeyEventHandler>(() => true);
   // useXterm: initializes xterm.js, loads theme and applies xterm options; returns termRef (xterm instance) and fitAddonRef (auto-fit addon)
-  const { termRef, fitAddonRef } = useXterm(containerRef, currentTheme, xtermOptions);
+  const { termRef, fitAddonRef } = useXterm(
+    containerRef,
+    currentTheme,
+    xtermOptions,
+    customKeyEventHandlerRef,
+  );
 
   useEffect(() => {
     const term = termRef.current;
@@ -134,12 +141,13 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
     clearBookmarks: clearBookmarksSession,
   } = surfacePorts.session;
   const { clipboard } = surfacePorts;
-  useCommandHistoryCapture({
+  const { syncCompletedInput } = useCommandHistoryCapture({
     termRef,
     terminalId,
     isActive,
     isConnected,
     recordCommand: surfacePorts.history.recordCommand,
+    reportCommandInput: surfacePorts.history.reportCommandInput,
   });
   const { register: registerViewport, reportAlternateScreen } = useTerminalViewport();
   const searchStateRef = useRef<{
@@ -323,8 +331,38 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
       search,
       selectSearchResult,
       clearSearch,
+      replaceInput: (currentText, command) => {
+        if (!isConnectedRef.current) return false;
+        const replacement = filterTerminalInput(
+          kind,
+          buildHistoryInputReplacement(currentText, command),
+        );
+        if (!replacement) return false;
+        syncCompletedInput(command);
+        if (localEchoEnabledRef.current) {
+          term.write(replacement);
+        }
+        writeTerminalRef.current(terminalId, replacement).catch((err) => {
+          logger.error("terminal", "writeTerminal:historyCompletion", err);
+        });
+        requestAnimationFrame(() => {
+          if (isFocusedRef.current) {
+            term.focus();
+          }
+        });
+        return true;
+      },
     });
-  }, [clearSearch, registerViewport, search, selectSearchResult, terminalId, termRef]);
+  }, [
+    clearSearch,
+    kind,
+    registerViewport,
+    search,
+    selectSearchResult,
+    syncCompletedInput,
+    terminalId,
+    termRef,
+  ]);
 
   // Perf 010: paste chunking + confirmation. The batcher owns rAF pacing so
   // a single paste doesn't hold the TerminalManager mutex across one giant
@@ -425,6 +463,74 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
     [clipboard, terminalId, kind, requestPaste, uploadImageToSshTerminal],
   );
 
+  customKeyEventHandlerRef.current = (event) => {
+    if (event.type !== "keydown") return true;
+
+    const xterm = termRef.current;
+    if (!xterm) return true;
+
+    const chord = chordFromKeyboardEvent(event);
+    if (keyboardPortsRef.current.shouldBlockAppChord(chord)) {
+      return false;
+    }
+
+    const terminalAction = keyboardPortsRef.current.resolveTerminalAction(chord);
+    if (!terminalAction) return true;
+
+    if (terminalAction === "terminal.copy") {
+      const selection = xterm.getSelection();
+      if (selection && selection.length > 0) {
+        clipboard.writeText(selection).catch((err) => {
+          console.error("[xsterm] Failed to copy selection via keyboard:", err);
+        });
+      }
+      return false;
+    }
+
+    if (terminalAction === "terminal.paste") {
+      event.preventDefault();
+      clipboard
+        .readText()
+        .then((text) => {
+          if (text && isConnectedRef.current) {
+            requestPaste(text);
+          }
+        })
+        .catch((err) => {
+          console.error("[xsterm] Failed to paste text from clipboard:", err);
+        });
+      return false;
+    }
+
+    if (terminalAction === "terminal.selectAll") {
+      xterm.selectAll();
+      return false;
+    }
+
+    if (terminalAction === "terminal.clear") {
+      clearBookmarksSession(terminalId);
+      xterm.clear();
+      return false;
+    }
+
+    if (terminalAction === "bookmark.toggle") {
+      bookmarkActionsRef.current.toggle();
+      return false;
+    }
+
+    if (terminalAction === "bookmark.next") {
+      bookmarkActionsRef.current.jump(1);
+      return false;
+    }
+
+    if (terminalAction === "bookmark.prev") {
+      bookmarkActionsRef.current.jump(-1);
+      return false;
+    }
+
+    return true;
+  };
+
   useEffect(() => {
     const xterm = termRef.current;
     if (!xterm) return;
@@ -437,71 +543,6 @@ const Terminal = forwardRef<TerminalRef, TerminalProps>(function Terminal(
     // regular characters and displaying garbled output. reset() is equivalent to RIS, clearing the
     // screen and resetting all modes.
     xterm.reset();
-
-    xterm.attachCustomKeyEventHandler((event) => {
-      if (event.type !== "keydown") return true;
-
-      const chord = chordFromKeyboardEvent(event);
-      if (keyboardPortsRef.current.shouldBlockAppChord(chord)) {
-        return false;
-      }
-
-      const terminalAction = keyboardPortsRef.current.resolveTerminalAction(chord);
-      if (!terminalAction) return true;
-
-      if (terminalAction === "terminal.copy") {
-        const selection = xterm.getSelection();
-        if (selection && selection.length > 0) {
-          clipboard.writeText(selection).catch((err) => {
-            console.error("[xsterm] Failed to copy selection via keyboard:", err);
-          });
-        }
-        return false;
-      }
-
-      if (terminalAction === "terminal.paste") {
-        event.preventDefault();
-        clipboard
-          .readText()
-          .then((text) => {
-            if (text && isConnectedRef.current) {
-              requestPaste(text);
-            }
-          })
-          .catch((err) => {
-            console.error("[xsterm] Failed to paste text from clipboard:", err);
-          });
-        return false;
-      }
-
-      if (terminalAction === "terminal.selectAll") {
-        xterm.selectAll();
-        return false;
-      }
-
-      if (terminalAction === "terminal.clear") {
-        clearBookmarksSession(terminalId);
-        xterm.clear();
-        return false;
-      }
-
-      if (terminalAction === "bookmark.toggle") {
-        bookmarkActionsRef.current.toggle();
-        return false;
-      }
-
-      if (terminalAction === "bookmark.next") {
-        bookmarkActionsRef.current.jump(1);
-        return false;
-      }
-
-      if (terminalAction === "bookmark.prev") {
-        bookmarkActionsRef.current.jump(-1);
-        return false;
-      }
-
-      return true;
-    });
 
     const dataDisposer = xterm.onData((data) => {
       if (!isFocusedRef.current) return;

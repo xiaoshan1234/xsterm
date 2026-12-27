@@ -105,6 +105,12 @@ describe("AppShellPreview", () => {
     expect(container.querySelector(".shell-bottom-area")).toBeTruthy();
   });
 
+  it("shows the history search field in the right sidebar", () => {
+    render(<AppShellPreview />);
+
+    expect(screen.getByRole("textbox", { name: "Search command history" })).toBeTruthy();
+  });
+
   it("switches bottom-area tabs and keeps sender input tabs at the bottom", () => {
     const { container } = render(<AppShellPreview />);
 

@@ -76,4 +76,25 @@ describe("useCommandNotesState", () => {
     act(() => result.current.value.clearHistory());
     expect(result.current.data.history).toEqual([]);
   });
+
+  it("tracks transient terminal input without persisting it", () => {
+    const { result } = renderHook(() => useCommandNotesState());
+
+    act(() => {
+      result.current.value.syncHistoryInput("git st", true);
+    });
+    expect(result.current.value).toMatchObject({
+      historyQuery: "git st",
+      historyInputText: "git st",
+      historyInputReplaceable: true,
+    });
+
+    act(() => result.current.value.syncHistoryInput("", false));
+    expect(result.current.value).toMatchObject({
+      historyQuery: "",
+      historyInputText: "",
+      historyInputReplaceable: false,
+    });
+    expect(result.current.data.history).toEqual([]);
+  });
 });

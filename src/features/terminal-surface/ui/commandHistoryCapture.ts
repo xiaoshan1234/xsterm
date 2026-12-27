@@ -11,10 +11,22 @@ export interface CommandInputCaptureResult {
   submittedCommands: string[];
 }
 
+export interface CommandSearchInputState {
+  lineText: string;
+  isReplaceable: boolean;
+}
+
 export function createCommandInputCaptureState(): CommandInputCaptureState {
   return {
     lineText: "",
     isCapturing: true,
+  };
+}
+
+export function createCommandSearchInputState(): CommandSearchInputState {
+  return {
+    lineText: "",
+    isReplaceable: true,
   };
 }
 
@@ -85,4 +97,98 @@ export function consumeTerminalCommandInput(
     state: { lineText, isCapturing },
     submittedCommands,
   };
+}
+
+/**
+ * Tracks the visible command line for live History matching. Unlike history
+ * recording, terminal protocol sequences such as focus events and bracketed
+ * paste are ignored instead of permanently disabling subsequent input.
+ */
+export function consumeTerminalCommandSearchInput(
+  state: CommandSearchInputState,
+  input: string,
+): CommandSearchInputState {
+  let lineText = state.lineText;
+  let isReplaceable = state.isReplaceable;
+  let index = 0;
+
+  while (index < input.length) {
+    const character = input[index];
+    if (character === ESC) {
+      const csi = readCsiSequence(input, index);
+      if (csi) {
+        if (csi !== "\x1b[I" && csi !== "\x1b[O" && csi !== "\x1b[200~" && csi !== "\x1b[201~") {
+          lineText = "";
+          isReplaceable = false;
+        }
+        index += csi.length;
+        continue;
+      }
+
+      const ss3 = readSs3Sequence(input, index);
+      if (ss3) {
+        lineText = "";
+        isReplaceable = false;
+        index += ss3.length;
+        continue;
+      }
+
+      lineText = "";
+      isReplaceable = false;
+      index += Math.min(2, input.length - index);
+      continue;
+    }
+
+    const codePoint = input.codePointAt(index);
+    if (codePoint === undefined) break;
+    const value = String.fromCodePoint(codePoint);
+    index += value.length;
+
+    if (value === "\r" || value === "\n" || value === "\x03" || value === "\x15") {
+      lineText = "";
+      isReplaceable = true;
+      continue;
+    }
+
+    if (value === "\x7f" || value === "\b") {
+      const characters = Array.from(lineText);
+      characters.pop();
+      lineText = characters.join("");
+      continue;
+    }
+
+    if (value === "\x0c") continue;
+
+    if (value === "\t" || codePoint < 0x20) {
+      lineText = "";
+      isReplaceable = false;
+      continue;
+    }
+
+    lineText += value;
+    if (lineText.length > MAX_CAPTURED_COMMAND_LENGTH) {
+      lineText = "";
+      isReplaceable = false;
+    }
+  }
+
+  return { lineText, isReplaceable };
+}
+
+function readCsiSequence(input: string, start: number): string {
+  if (!input.startsWith(`${ESC}[`, start)) return "";
+  let end = start + 2;
+  while (end < input.length) {
+    const code = input.charCodeAt(end);
+    end += 1;
+    if (code >= 0x40 && code <= 0x7e) {
+      return input.slice(start, end);
+    }
+  }
+  return input.slice(start);
+}
+
+function readSs3Sequence(input: string, start: number): string {
+  if (!input.startsWith(`${ESC}O`, start) || start + 2 >= input.length) return "";
+  return input.slice(start, start + 3);
 }

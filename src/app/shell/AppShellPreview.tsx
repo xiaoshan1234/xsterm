@@ -24,7 +24,7 @@ import {
   type ToolId,
 } from "./types";
 import { type ShellStatusViewData } from "../application/shellModel/shellStatusViewModel";
-import { HistoryIcon } from "../../shared/icons/Icon";
+import { HistoryIcon, SearchIcon } from "../../shared/icons/Icon";
 import { RightSidebar } from "./RightSidebar";
 import { BottomTerminalPanel } from "./BottomTerminalPanel";
 
@@ -164,11 +164,25 @@ export function AppShellPreview() {
               label: "History",
               icon: <HistoryIcon size={15} />,
               content: (
-                <ul className="shell-right-sidebar-preview-list" aria-label="Recent commands">
-                  <li>git status</li>
-                  <li>npm run dev</li>
-                  <li>cargo test</li>
-                </ul>
+                <div className="shell-right-sidebar-preview-history">
+                  <div className="shell-right-sidebar-preview-search">
+                    <span className="shell-right-sidebar-preview-search-icon" aria-hidden="true">
+                      <SearchIcon size={14} />
+                    </span>
+                    <input
+                      type="text"
+                      aria-label="Search command history"
+                      placeholder="Search history"
+                      autoComplete="off"
+                      spellCheck={false}
+                    />
+                  </div>
+                  <ul className="shell-right-sidebar-preview-list" aria-label="Recent commands">
+                    <li>git status</li>
+                    <li>npm run dev</li>
+                    <li>cargo test</li>
+                  </ul>
+                </div>
               ),
             },
           ]}

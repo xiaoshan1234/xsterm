@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   consumeTerminalCommandInput,
+  consumeTerminalCommandSearchInput,
   createCommandInputCaptureState,
+  createCommandSearchInputState,
 } from "./commandHistoryCapture";
 
 describe("command history input capture", () => {
@@ -24,5 +26,26 @@ describe("command history input capture", () => {
     state = createCommandInputCaptureState();
     ({ state } = consumeTerminalCommandInput(state, "\x1b[A"));
     expect(consumeTerminalCommandInput(state, "\r").submittedCommands).toEqual([]);
+  });
+
+  it("tracks live search input through focus and bracketed-paste sequences", () => {
+    let state = createCommandSearchInputState();
+    state = consumeTerminalCommandSearchInput(state, "git sta");
+    state = consumeTerminalCommandSearchInput(state, "\x7f");
+    state = consumeTerminalCommandSearchInput(state, "\x1b[I");
+    state = consumeTerminalCommandSearchInput(state, "\x1b[200~atus\x1b[201~");
+
+    expect(state).toEqual({ lineText: "git status", isReplaceable: true });
+    expect(consumeTerminalCommandSearchInput(state, "\r")).toEqual({
+      lineText: "",
+      isReplaceable: true,
+    });
+
+    const editedLine = consumeTerminalCommandSearchInput(state, "\x1b[A");
+    expect(editedLine).toEqual({ lineText: "", isReplaceable: false });
+    expect(consumeTerminalCommandSearchInput(editedLine, "npm")).toEqual({
+      lineText: "npm",
+      isReplaceable: false,
+    });
   });
 });

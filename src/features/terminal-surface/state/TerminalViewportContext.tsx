@@ -17,6 +17,7 @@ export interface TerminalViewportController {
   search: (query: string, direction: 1 | -1 | 0) => TerminalSearchResult;
   selectSearchResult: (index: number) => TerminalSearchResult;
   clearSearch: () => void;
+  replaceInput: (currentText: string, command: string) => boolean;
 }
 
 interface TerminalViewportContextValue {
@@ -31,6 +32,7 @@ interface TerminalViewportContextValue {
   ) => TerminalSearchResult | undefined;
   selectSearchResult: (terminalId: TerminalId, index: number) => TerminalSearchResult | undefined;
   clearSearch: (terminalId: TerminalId) => void;
+  replaceInput: (terminalId: TerminalId, currentText: string, command: string) => boolean;
   reportAlternateScreen: (terminalId: TerminalId, isAlternate: boolean) => void;
   isAlternateScreen: (terminalId: TerminalId) => boolean;
   alternateScreenRevision: number;
@@ -82,6 +84,13 @@ export function TerminalViewportProvider({ children }: { children: ReactNode }) 
     controllersRef.current.get(terminalId)?.clearSearch();
   }, []);
 
+  const replaceInput = useCallback(
+    (terminalId: TerminalId, currentText: string, command: string) => {
+      return controllersRef.current.get(terminalId)?.replaceInput(currentText, command) ?? false;
+    },
+    [],
+  );
+
   const reportAlternateScreen = useCallback((terminalId: TerminalId, isAlternate: boolean) => {
     const contains = alternateScreenIdsRef.current.has(terminalId);
     if (contains === isAlternate) return;
@@ -106,6 +115,7 @@ export function TerminalViewportProvider({ children }: { children: ReactNode }) 
       search,
       selectSearchResult,
       clearSearch,
+      replaceInput,
       reportAlternateScreen,
       isAlternateScreen,
       alternateScreenRevision,
@@ -116,6 +126,7 @@ export function TerminalViewportProvider({ children }: { children: ReactNode }) 
       getTopLine,
       isAlternateScreen,
       register,
+      replaceInput,
       reportAlternateScreen,
       scrollToBookmark,
       scrollToLine,

@@ -1,9 +1,11 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useRef, type RefObject } from "react";
 import type { Terminal as XTerm } from "@xterm/xterm";
 import type { TerminalId } from "../../../models";
 import {
   consumeTerminalCommandInput,
+  consumeTerminalCommandSearchInput,
   createCommandInputCaptureState,
+  createCommandSearchInputState,
 } from "./commandHistoryCapture";
 
 const ECHO_CONFIRMATION_TIMEOUT_MS = 800;
@@ -21,6 +23,11 @@ interface UseCommandHistoryCaptureOptions {
   isActive: boolean;
   isConnected: boolean;
   recordCommand: (terminalId: TerminalId, command: string) => void;
+  reportCommandInput: (terminalId: TerminalId, command: string, isReplaceable: boolean) => void;
+}
+
+export interface CommandHistoryCaptureController {
+  syncCompletedInput: (command: string) => void;
 }
 
 export function useCommandHistoryCapture({
@@ -29,21 +36,44 @@ export function useCommandHistoryCapture({
   isActive,
   isConnected,
   recordCommand,
-}: UseCommandHistoryCaptureOptions): void {
-  const isActiveRef = useRef(isActive);
+  reportCommandInput,
+}: UseCommandHistoryCaptureOptions): CommandHistoryCaptureController {
   const isConnectedRef = useRef(isConnected);
   const recordCommandRef = useRef(recordCommand);
+  const reportCommandInputRef = useRef(reportCommandInput);
   const pendingCommandRef = useRef<PendingCommand | null>(null);
   const captureStateRef = useRef(createCommandInputCaptureState());
+  const searchInputStateRef = useRef(createCommandSearchInputState());
 
-  isActiveRef.current = isActive;
+  const syncCompletedInput = useCallback((command: string) => {
+    captureStateRef.current = {
+      lineText: command,
+      isCapturing: true,
+    };
+    searchInputStateRef.current = {
+      lineText: command,
+      isReplaceable: true,
+    };
+  }, []);
+
   isConnectedRef.current = isConnected;
   recordCommandRef.current = recordCommand;
+  reportCommandInputRef.current = reportCommandInput;
+
+  useEffect(() => {
+    if (!isActive || !isConnected) {
+      captureStateRef.current = createCommandInputCaptureState();
+      searchInputStateRef.current = createCommandSearchInputState();
+      reportCommandInputRef.current(terminalId, "", true);
+    }
+    return () => reportCommandInputRef.current(terminalId, "", true);
+  }, [isActive, isConnected, terminalId]);
 
   useEffect(() => {
     const term = termRef.current;
     if (!term) return;
     captureStateRef.current = createCommandInputCaptureState();
+    searchInputStateRef.current = createCommandSearchInputState();
 
     const clearPendingCommand = () => {
       const pendingCommand = pendingCommandRef.current;
@@ -72,15 +102,23 @@ export function useCommandHistoryCapture({
     };
 
     const inputDisposer = term.onData((data) => {
-      if (
-        !isActiveRef.current ||
-        !isConnectedRef.current ||
-        term.buffer.active.type === "alternate"
-      ) {
+      if (!isConnectedRef.current || term.buffer.active.type === "alternate") {
         captureStateRef.current = createCommandInputCaptureState();
+        searchInputStateRef.current = createCommandSearchInputState();
         clearPendingCommand();
+        reportCommandInputRef.current(terminalId, "", true);
         return;
       }
+
+      searchInputStateRef.current = consumeTerminalCommandSearchInput(
+        searchInputStateRef.current,
+        data,
+      );
+      reportCommandInputRef.current(
+        terminalId,
+        searchInputStateRef.current.lineText,
+        searchInputStateRef.current.isReplaceable,
+      );
 
       const result = consumeTerminalCommandInput(captureStateRef.current, data);
       captureStateRef.current = result.state;
@@ -104,6 +142,8 @@ export function useCommandHistoryCapture({
       writeParsedDisposer.dispose();
     };
   }, [termRef, terminalId]);
+
+  return { syncCompletedInput };
 }
 
 function hasEchoedCommand(term: XTerm, command: string): boolean {

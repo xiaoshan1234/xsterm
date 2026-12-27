@@ -30,8 +30,17 @@
 }
 
 .command-history-panel-summary span {
+  min-width: 0;
+  overflow: hidden;
   color: var(--muted);
   font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-history-panel-summary code {
+  color: var(--body);
+  font-family: var(--font-mono);
 }
 
 .command-history-panel-clear {
@@ -55,6 +64,77 @@
 .command-history-panel-clear:disabled {
   color: var(--muted-soft);
   cursor: default;
+}
+
+.command-history-panel-search {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: var(--space-xs);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--canvas-soft);
+}
+
+.command-history-panel-search input {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0 30px 0 30px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  outline: none;
+  background: var(--surface-card);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.command-history-panel-search input::placeholder {
+  color: var(--muted);
+}
+
+.command-history-panel-search input:hover {
+  border-color: var(--hairline-strong);
+}
+
+.command-history-panel-search input:focus {
+  border-color: var(--accent);
+}
+
+.command-history-panel-search-icon {
+  position: absolute;
+  left: calc(var(--space-xs) + 9px);
+  display: inline-flex;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.command-history-panel-search:focus-within .command-history-panel-search-icon {
+  color: var(--body);
+}
+
+.command-history-panel-search-clear {
+  position: absolute;
+  right: calc(var(--space-xs) + 5px);
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.command-history-panel-search-clear:hover {
+  background: var(--bg-hover);
+  color: var(--ink);
 }
 
 .command-history-panel-scroll {
@@ -97,6 +177,13 @@
   background: var(--accent-soft);
 }
 
+.command-history-panel-row--best,
+.command-history-panel-row--best:hover,
+.command-history-panel-row--best:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
 .command-history-panel-row code {
   flex: 1;
   min-width: 0;
@@ -106,6 +193,18 @@
   line-height: 1.45;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.command-history-panel-match {
+  flex: 0 0 auto;
+  padding: 2px 5px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.04em;
 }
 
 .command-history-panel-count {

@@ -24,3 +24,4 @@ export {
 } from "./state/useCommandNotesState";
 export { CommandNotesPanel } from "./ui/CommandNotesPanel";
 export { CommandHistoryPanel } from "./ui/CommandHistoryPanel";
+export { rankCommandHistoryEntries } from "./viewModels/historySearchViewModel";

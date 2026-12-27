@@ -19,21 +19,19 @@ import { useRuntimeOverlayController } from "./useRuntimeOverlayController";
 import { useRuntimeShellUiState } from "./useRuntimeShellUiState";
 import { BookmarkNavigationProvider } from "./bookmarkNavigation";
 import { HistoryIcon } from "../../shared/icons/Icon";
-import { CommandHistoryPanel } from "../../features/command-notes";
+import { CommandHistoryPanel, useCommandNotes } from "../../features/command-notes";
 import { RightSidebar } from "./RightSidebar";
 import { BottomTerminalPanel } from "./BottomTerminalPanel";
 
 type RuntimeAppShellProps = Omit<
   AppShellProps,
   "bookmarkCount" | "bookmarkIndex" | "onPrevBookmark" | "onNextBookmark" | "rightSidebar"
-> & {
-  onInsertCommand: (command: string) => void;
-};
+>;
 
 function RuntimeAppShell(props: RuntimeAppShellProps) {
-  const { onInsertCommand, ...appShellProps } = props;
   const { terminals } = useTerminalRuntime();
   const viewport = useTerminalViewport();
+  const { historyInputText, historyInputReplaceable, syncHistoryInput } = useCommandNotes();
   const { runtimeStatus } = props;
   const [currentBookmarkIndex, setCurrentBookmarkIndex] = useState(0);
 
@@ -94,10 +92,19 @@ function RuntimeAppShell(props: RuntimeAppShellProps) {
     [runtimeStatus, sortedBookmarks, viewport],
   );
 
+  const completeHistoryCommand = useCallback(
+    (command: string) => {
+      if (!runtimeStatus || !historyInputReplaceable) return;
+      if (!viewport.replaceInput(runtimeStatus.terminalId, historyInputText, command)) return;
+      syncHistoryInput(command, true);
+    },
+    [historyInputReplaceable, historyInputText, runtimeStatus, syncHistoryInput, viewport],
+  );
+
   return (
     <BookmarkNavigationProvider value={{ currentLine, jumpTo: jumpToBookmark }}>
       <AppShell
-        {...appShellProps}
+        {...props}
         rightSidebar={
           <RightSidebar
             panels={[
@@ -105,7 +112,7 @@ function RuntimeAppShell(props: RuntimeAppShellProps) {
                 id: "command-history",
                 label: "History",
                 icon: <HistoryIcon size={15} />,
-                content: <CommandHistoryPanel onInsert={onInsertCommand} />,
+                content: <CommandHistoryPanel onComplete={completeHistoryCommand} />,
               },
             ]}
           />
@@ -254,7 +261,6 @@ export function AppShellRuntime() {
                 onCreateWorkspace={createDefaultWorkspace}
               />
             }
-            onInsertCommand={insertCommand}
             bottomArea={
               shellUi.activeBottomAreaTabId === "sender" ? (
                 <GlobalTextSender

@@ -3,6 +3,8 @@ import { Terminal as XTerm, type ITerminalOptions } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { type TerminalTheme } from "../../../shared/theme/theme";
 
+export type XTermCustomKeyEventHandler = (event: KeyboardEvent) => boolean;
+
 export function themeToXtermTheme(theme: TerminalTheme) {
   return {
     foreground: theme.foreground,
@@ -60,6 +62,7 @@ export function useXterm(
   containerRef: RefObject<HTMLDivElement | null>,
   theme: TerminalTheme,
   options: ITerminalOptions,
+  customKeyEventHandlerRef?: RefObject<XTermCustomKeyEventHandler>,
 ): UseXtermResult {
   const termRef = useRef<XTerm | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
@@ -102,6 +105,7 @@ export function useXterm(
     xterm.loadAddon(fitAddon);
 
     xterm.open(container);
+    xterm.attachCustomKeyEventHandler((event) => customKeyEventHandlerRef?.current(event) ?? true);
 
     termRef.current = xterm;
     fitAddonRef.current = fitAddon;
@@ -111,7 +115,7 @@ export function useXterm(
       termRef.current = null;
       fitAddonRef.current = null;
     };
-  }, [containerRef]);
+  }, [containerRef, customKeyEventHandlerRef]);
 
   // Sync the xterm instance's theme configuration when the theme prop changes.
   useEffect(() => {

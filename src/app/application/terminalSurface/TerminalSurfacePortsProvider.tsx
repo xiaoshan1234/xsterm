@@ -19,7 +19,7 @@ export function RuntimeTerminalSurfacePortsProvider({ children }: { children: Re
   const terminalRuntime = useTerminalRuntime();
   const { tmuxControllerErrors, dismissTmuxControllerError } = useTmuxRuntime();
   const { keybindings } = useSessionPreferences();
-  const { recordCommand } = useCommandNotes();
+  const { recordCommand, syncHistoryInput } = useCommandNotes();
   const terminalsRef = useRef(terminalRuntime.terminals);
 
   useEffect(() => {
@@ -47,6 +47,12 @@ export function RuntimeTerminalSurfacePortsProvider({ children }: { children: Re
   const recordTerminalCommand = useCallback(
     (_terminalId: number, command: string) => recordCommand(command),
     [recordCommand],
+  );
+  const reportTerminalCommandInput = useCallback(
+    (_terminalId: number, command: string, isReplaceable: boolean) => {
+      syncHistoryInput(command, isReplaceable);
+    },
+    [syncHistoryInput],
   );
 
   const ports = useMemo<TerminalSurfacePorts>(
@@ -84,6 +90,7 @@ export function RuntimeTerminalSurfacePortsProvider({ children }: { children: Re
       },
       history: {
         recordCommand: recordTerminalCommand,
+        reportCommandInput: reportTerminalCommandInput,
       },
     }),
     [
@@ -102,6 +109,7 @@ export function RuntimeTerminalSurfacePortsProvider({ children }: { children: Re
       shouldBlockAppChord,
       resolveTerminalAction,
       recordTerminalCommand,
+      reportTerminalCommandInput,
     ],
   );
 

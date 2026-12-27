@@ -18,6 +18,19 @@ let fallbackIdCounter = 0;
 
 export function useCommandNotesState(): CommandNotesStateController {
   const [data, setData] = useState(createEmptyCommandNotesData);
+  const [historyQuery, setHistoryQueryState] = useState("");
+  const [historyInputText, setHistoryInputText] = useState("");
+  const [historyInputReplaceable, setHistoryInputReplaceable] = useState(true);
+
+  const setHistoryQuery = useCallback((query: string) => {
+    setHistoryQueryState(query);
+  }, []);
+
+  const syncHistoryInput = useCallback((input: string, isReplaceable: boolean) => {
+    setHistoryQueryState(input);
+    setHistoryInputText(input);
+    setHistoryInputReplaceable(isReplaceable);
+  }, []);
 
   const addNote = useCallback((command: string, groupId: string) => {
     const normalizedCommand = normalizeCommandNoteText(command);
@@ -124,6 +137,11 @@ export function useCommandNotesState(): CommandNotesStateController {
       groups: data.groups,
       notes: data.notes,
       history: data.history,
+      historyQuery,
+      historyInputText,
+      historyInputReplaceable,
+      setHistoryQuery,
+      syncHistoryInput,
       addNote,
       removeNote,
       moveNote,
@@ -139,10 +157,15 @@ export function useCommandNotesState(): CommandNotesStateController {
       data.groups,
       data.history,
       data.notes,
+      historyQuery,
+      historyInputReplaceable,
+      historyInputText,
       moveNote,
       recordCommand,
       removeGroup,
       removeNote,
+      setHistoryQuery,
+      syncHistoryInput,
     ],
   );
 

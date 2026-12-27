@@ -84,6 +84,7 @@ function Harness({
         search: onSearch,
         selectSearchResult: onSelectResult,
         clearSearch: () => undefined,
+        replaceInput: () => true,
       }),
     [onSearch, onSelectResult, register],
   );

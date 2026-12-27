@@ -211,9 +211,10 @@ export function createTestApplication(options: CreateTestApplicationOptions = {}
       shouldBlockAppChord: () => false,
       resolveTerminalAction: () => undefined,
     },
-      history: {
-        recordCommand: () => undefined,
-      },
+    history: {
+      recordCommand: () => undefined,
+      reportCommandInput: () => undefined,
+    },
     ...options.terminalSurface,
   };
 
