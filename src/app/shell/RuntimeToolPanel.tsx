@@ -25,6 +25,7 @@ interface RuntimeToolPanelProps {
   workspaceManagerItems: readonly WorkspaceManagerItemViewData[];
   bookmarkItems: readonly BookmarkItemViewData[];
   activeTerminalId?: TerminalId;
+  activeTerminalConfigId?: string;
   onOpenFile: SessionFileOpener;
   onRemoveBookmark: (line: number) => void;
   onClearBookmarks: () => void;
@@ -61,6 +62,7 @@ export function RuntimeToolPanel({
   workspaceManagerItems,
   bookmarkItems,
   activeTerminalId,
+  activeTerminalConfigId,
   onOpenFile,
   onRemoveBookmark,
   onClearBookmarks,
@@ -91,6 +93,7 @@ export function RuntimeToolPanel({
       return (
         <FileBrowserPanel
           terminalId={activeTerminalId}
+          bookmarkScopeId={activeTerminalConfigId}
           onOpenFile={
             activeTerminalId === undefined
               ? undefined

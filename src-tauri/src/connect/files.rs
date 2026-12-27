@@ -8,7 +8,9 @@ use russh_sftp::protocol::FileAttributes;
 use tokio::io::AsyncWriteExt;
 
 use crate::connect::ssh_exec::connect_authenticated_ssh;
-use crate::shared::files::{FileBrowserEntry, FileBrowserProtocol, FileDirectoryListing};
+use crate::shared::files::{
+    FileBrowserEntry, FileBrowserProtocol, FileDirectoryListing, FileTransferMode,
+};
 use crate::shared::terminal::SshConfig;
 
 const MAX_DIRECTORY_ENTRIES: usize = 5_000;
@@ -138,6 +140,319 @@ pub(crate) async fn list_sftp_directory(
 
 fn should_resolve_sftp_entry_metadata(metadata: &FileAttributes) -> bool {
     !metadata.is_dir() && !metadata.is_regular()
+}
+
+pub(crate) fn transfer_local_path(
+    source_path: &str,
+    destination_directory: &str,
+    mode: FileTransferMode,
+) -> Result<(), String> {
+    let source_path = Path::new(source_path);
+    let destination_directory = std::fs::canonicalize(destination_directory)
+        .map_err(|error| format!("failed to resolve destination directory: {error}"))?;
+    let destination_metadata = std::fs::metadata(&destination_directory)
+        .map_err(|error| format!("failed to inspect destination directory: {error}"))?;
+    if !destination_metadata.is_dir() {
+        return Err(format!(
+            "destination is not a directory: {}",
+            destination_directory.display()
+        ));
+    }
+
+    let file_name = source_path
+        .file_name()
+        .ok_or_else(|| format!("cannot transfer filesystem root: {}", source_path.display()))?;
+    let destination_path = destination_directory.join(file_name);
+    if std::fs::symlink_metadata(&destination_path).is_ok() {
+        return Err(format!(
+            "destination already exists: {}",
+            destination_path.display()
+        ));
+    }
+
+    let canonical_source = std::fs::canonicalize(source_path)
+        .map_err(|error| format!("failed to resolve source path: {error}"))?;
+    if canonical_source.is_dir() && destination_directory.starts_with(&canonical_source) {
+        return Err("cannot transfer a folder into itself".to_string());
+    }
+
+    match mode {
+        FileTransferMode::Copy => copy_local_path(&canonical_source, &destination_path),
+        FileTransferMode::Move => match std::fs::rename(source_path, &destination_path) {
+            Ok(()) => Ok(()),
+            Err(rename_error) => {
+                copy_local_path(&canonical_source, &destination_path).map_err(|copy_error| {
+                    format!(
+                        "failed to move {}: {rename_error}; fallback copy failed: {copy_error}",
+                        source_path.display()
+                    )
+                })?;
+                remove_local_path(source_path).map_err(|remove_error| {
+                    format!(
+                        "copied {} but failed to remove the original: {remove_error}",
+                        source_path.display()
+                    )
+                })
+            }
+        },
+    }
+}
+
+fn copy_local_path(source: &Path, destination: &Path) -> Result<(), String> {
+    let metadata = std::fs::metadata(source)
+        .map_err(|error| format!("failed to inspect {}: {error}", source.display()))?;
+    if metadata.is_file() {
+        if let Err(error) = std::fs::copy(source, destination) {
+            let _ = std::fs::remove_file(destination);
+            return Err(format!("failed to copy {}: {error}", source.display()));
+        }
+        return Ok(());
+    }
+    if !metadata.is_dir() {
+        return Err(format!(
+            "unsupported filesystem entry: {}",
+            source.display()
+        ));
+    }
+
+    std::fs::create_dir(destination)
+        .map_err(|error| format!("failed to create {}: {error}", destination.display()))?;
+    let copy_result = (|| {
+        let entries = std::fs::read_dir(source)
+            .map_err(|error| format!("failed to read {}: {error}", source.display()))?;
+        for entry in entries {
+            let entry =
+                entry.map_err(|error| format!("failed to read directory entry: {error}"))?;
+            copy_local_path(&entry.path(), &destination.join(entry.file_name()))?;
+        }
+        Ok(())
+    })();
+    if copy_result.is_err() {
+        let _ = remove_local_path(destination);
+    }
+    copy_result
+}
+
+fn remove_local_path(path: &Path) -> Result<(), String> {
+    let metadata = std::fs::symlink_metadata(path)
+        .map_err(|error| format!("failed to inspect {}: {error}", path.display()))?;
+    if metadata.is_dir() {
+        std::fs::remove_dir_all(path)
+            .map_err(|error| format!("failed to remove directory {}: {error}", path.display()))
+    } else if metadata.file_type().is_symlink() {
+        std::fs::remove_file(path)
+            .or_else(|_| std::fs::remove_dir(path))
+            .map_err(|error| format!("failed to remove link {}: {error}", path.display()))
+    } else {
+        std::fs::remove_file(path)
+            .map_err(|error| format!("failed to remove file {}: {error}", path.display()))
+    }
+}
+
+pub(crate) async fn transfer_sftp_path(
+    sftp: &SftpSession,
+    source_path: &str,
+    destination_directory: &str,
+    mode: FileTransferMode,
+) -> Result<(), String> {
+    let source_path = source_path.trim_end_matches('/');
+    let destination_directory = destination_directory.trim_end_matches('/');
+    let destination_directory = if destination_directory.is_empty() {
+        "/"
+    } else {
+        destination_directory
+    };
+    let file_name = source_path
+        .rsplit('/')
+        .next()
+        .filter(|name| !name.is_empty())
+        .ok_or_else(|| format!("cannot transfer remote filesystem root: {source_path}"))?;
+    let destination_path = join_remote_path(destination_directory, file_name);
+
+    let source_metadata = sftp
+        .metadata(source_path)
+        .await
+        .map_err(|error| format!("failed to inspect remote source {source_path}: {error}"))?;
+    let destination_metadata = sftp
+        .metadata(destination_directory)
+        .await
+        .map_err(|error| {
+            format!("failed to inspect remote destination {destination_directory}: {error}")
+        })?;
+    if !destination_metadata.is_dir() {
+        return Err(format!(
+            "remote destination is not a directory: {destination_directory}"
+        ));
+    }
+    if sftp.try_exists(&destination_path).await.map_err(|error| {
+        format!("failed to inspect remote destination {destination_path}: {error}")
+    })? {
+        return Err(format!("destination already exists: {destination_path}"));
+    }
+
+    let canonical_source = sftp
+        .canonicalize(source_path)
+        .await
+        .map_err(|error| format!("failed to resolve remote source {source_path}: {error}"))?;
+    let canonical_destination_directory =
+        sftp.canonicalize(destination_directory)
+            .await
+            .map_err(|error| {
+                format!("failed to resolve remote destination {destination_directory}: {error}")
+            })?;
+    if source_metadata.is_dir()
+        && (canonical_destination_directory == canonical_source
+            || canonical_destination_directory.starts_with(&format!("{canonical_source}/")))
+    {
+        return Err("cannot transfer a folder into itself".to_string());
+    }
+
+    match mode {
+        FileTransferMode::Copy => copy_sftp_path(sftp, source_path, &destination_path).await,
+        FileTransferMode::Move => match sftp.rename(source_path, &destination_path).await {
+            Ok(()) => Ok(()),
+            Err(rename_error) => {
+                copy_sftp_path(sftp, source_path, &destination_path)
+                        .await
+                        .map_err(|copy_error| {
+                            format!(
+                                "failed to move remote path {source_path}: {rename_error}; fallback copy failed: {copy_error}"
+                            )
+                        })?;
+                remove_sftp_path(sftp, source_path).await.map_err(|remove_error| {
+                        format!(
+                            "copied remote path {source_path} but failed to remove the original: {remove_error}"
+                        )
+                    })
+            }
+        },
+    }
+}
+
+async fn copy_sftp_path(
+    sftp: &SftpSession,
+    source_path: &str,
+    destination_path: &str,
+) -> Result<(), String> {
+    let result = copy_sftp_tree(sftp, source_path, destination_path).await;
+    if result.is_err() {
+        let _ = remove_sftp_path(sftp, destination_path).await;
+    }
+    result
+}
+
+async fn copy_sftp_tree(
+    sftp: &SftpSession,
+    source_path: &str,
+    destination_path: &str,
+) -> Result<(), String> {
+    let mut pending = vec![(source_path.to_string(), destination_path.to_string())];
+    while let Some((source, destination)) = pending.pop() {
+        let metadata = sftp
+            .symlink_metadata(&source)
+            .await
+            .map_err(|error| format!("failed to inspect remote source {source}: {error}"))?;
+        if metadata.is_symlink() {
+            let target = sftp
+                .read_link(&source)
+                .await
+                .map_err(|error| format!("failed to read remote link {source}: {error}"))?;
+            sftp.symlink(&destination, target)
+                .await
+                .map_err(|error| format!("failed to create remote link {destination}: {error}"))?;
+            continue;
+        }
+        if metadata.is_dir() {
+            sftp.create_dir(&destination).await.map_err(|error| {
+                format!("failed to create remote folder {destination}: {error}")
+            })?;
+            let entries = sftp
+                .read_dir(&source)
+                .await
+                .map_err(|error| format!("failed to read remote folder {source}: {error}"))?;
+            for entry in entries {
+                let name = entry.file_name();
+                if name == "." || name == ".." {
+                    continue;
+                }
+                pending.push((
+                    join_remote_path(&source, &name),
+                    join_remote_path(&destination, &name),
+                ));
+            }
+            continue;
+        }
+        if !metadata.is_regular() {
+            return Err(format!("unsupported remote filesystem entry: {source}"));
+        }
+
+        let mut source_file = sftp
+            .open(&source)
+            .await
+            .map_err(|error| format!("failed to open remote file {source}: {error}"))?;
+        let mut destination_file = sftp
+            .create(&destination)
+            .await
+            .map_err(|error| format!("failed to create remote file {destination}: {error}"))?;
+        tokio::io::copy(&mut source_file, &mut destination_file)
+            .await
+            .map_err(|error| {
+                format!("failed to copy remote file {source} to {destination}: {error}")
+            })?;
+        source_file
+            .close()
+            .await
+            .map_err(|error| format!("failed to close remote file {source}: {error}"))?;
+        destination_file
+            .close()
+            .await
+            .map_err(|error| format!("failed to close remote file {destination}: {error}"))?;
+    }
+    Ok(())
+}
+
+async fn remove_sftp_path(sftp: &SftpSession, path: &str) -> Result<(), String> {
+    let mut pending = vec![(path.to_string(), false)];
+    while let Some((current, visited)) = pending.pop() {
+        if visited {
+            sftp.remove_dir(&current)
+                .await
+                .map_err(|error| format!("failed to remove remote folder {current}: {error}"))?;
+            continue;
+        }
+
+        let metadata = sftp
+            .symlink_metadata(&current)
+            .await
+            .map_err(|error| format!("failed to inspect remote path {current}: {error}"))?;
+        if metadata.is_dir() {
+            pending.push((current.clone(), true));
+            let entries = sftp
+                .read_dir(&current)
+                .await
+                .map_err(|error| format!("failed to read remote folder {current}: {error}"))?;
+            for entry in entries {
+                let name = entry.file_name();
+                if name != "." && name != ".." {
+                    pending.push((join_remote_path(&current, &name), false));
+                }
+            }
+        } else {
+            sftp.remove_file(&current)
+                .await
+                .map_err(|error| format!("failed to remove remote path {current}: {error}"))?;
+        }
+    }
+    Ok(())
+}
+
+fn join_remote_path(directory: &str, name: &str) -> String {
+    let directory = directory.trim_end_matches('/');
+    if directory.is_empty() {
+        format!("/{name}")
+    } else {
+        format!("{directory}/{name}")
+    }
 }
 
 pub(crate) fn resolve_local_file_path(
@@ -284,8 +599,9 @@ mod tests {
 
     use super::{
         list_local_directory, remote_parent_path, resolve_local_file_path,
-        should_resolve_sftp_entry_metadata,
+        should_resolve_sftp_entry_metadata, transfer_local_path,
     };
+    use crate::shared::files::FileTransferMode;
 
     #[test]
     fn sorts_directories_before_files() {
@@ -357,5 +673,51 @@ mod tests {
         assert!(directory_error.contains("not a file"));
 
         std::fs::remove_dir_all(&directory).expect("remove temporary directory");
+    }
+
+    #[test]
+    fn copies_and_moves_local_paths_into_a_destination_directory() {
+        let unique_suffix = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("clock should be after epoch")
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!(
+            "xsterm-file-transfer-{}-{unique_suffix}",
+            std::process::id()
+        ));
+        let source_folder = root.join("source-folder");
+        let source_file = root.join("move-me.txt");
+        let destination = root.join("bookmark");
+        std::fs::create_dir_all(&source_folder).expect("create source folder");
+        std::fs::create_dir_all(&destination).expect("create destination folder");
+        std::fs::write(source_folder.join("nested.txt"), b"nested").expect("create nested file");
+        std::fs::write(&source_file, b"move").expect("create source file");
+
+        transfer_local_path(
+            source_folder.to_string_lossy().as_ref(),
+            destination.to_string_lossy().as_ref(),
+            FileTransferMode::Copy,
+        )
+        .expect("copy folder");
+        transfer_local_path(
+            source_file.to_string_lossy().as_ref(),
+            destination.to_string_lossy().as_ref(),
+            FileTransferMode::Move,
+        )
+        .expect("move file");
+
+        assert_eq!(
+            std::fs::read(destination.join("source-folder").join("nested.txt"))
+                .expect("read copied nested file"),
+            b"nested"
+        );
+        assert!(source_folder.is_dir());
+        assert!(!source_file.exists());
+        assert_eq!(
+            std::fs::read(destination.join("move-me.txt")).expect("read moved file"),
+            b"move"
+        );
+
+        std::fs::remove_dir_all(&root).expect("remove temporary directory");
     }
 }

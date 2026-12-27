@@ -97,10 +97,21 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
   min-height: 0;
   padding: var(--space-xs);
   overflow: auto;
+}
+
+.file-browser-list-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+}
+
+.file-browser-row-menu,
+.file-browser-bookmark-menu {
+  width: 100%;
 }
 
 .file-browser-row {
@@ -183,4 +194,207 @@ button.file-browser-row:hover {
   padding-bottom: var(--space-xs);
   border-top: 1px solid var(--hairline);
   font-size: 11px;
+}
+
+.file-browser-bookmarks {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 96px;
+  padding: var(--space-xs);
+  border-top: 1px solid var(--hairline);
+  background: var(--canvas-soft);
+}
+
+.file-browser-bookmarks-resizer {
+  position: absolute;
+  top: -4px;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  height: 8px;
+  cursor: row-resize;
+}
+
+.file-browser-bookmarks-resizer::after {
+  position: absolute;
+  top: 3px;
+  right: 38%;
+  left: 38%;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--hairline-strong);
+  content: "";
+  transition: background 0.15s;
+}
+
+.file-browser-bookmarks-resizer:hover::after,
+.file-browser-bookmarks-resizer:focus-visible::after {
+  background: var(--accent);
+}
+
+.file-browser-bookmarks-resizer:focus-visible {
+  outline: none;
+}
+
+.file-browser-bookmarks-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.file-browser-bookmarks-title {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.file-browser-bookmark-add {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 5px;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 7px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  color: var(--body);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.file-browser-bookmark-add:hover:not(:disabled) {
+  border-color: var(--hairline-strong);
+  background: var(--bg-hover);
+  color: var(--ink);
+}
+
+.file-browser-bookmark-add:disabled {
+  color: var(--muted-soft);
+  cursor: default;
+}
+
+.file-browser-bookmark-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.file-browser-bookmark-menu {
+  width: 100%;
+}
+
+.file-browser-bookmark {
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr);
+  gap: var(--space-xs);
+  align-items: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 5px var(--space-xs);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--body);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.file-browser-bookmark:hover {
+  border-color: var(--hairline);
+  background: var(--bg-hover);
+  color: var(--ink);
+}
+
+.file-browser-bookmark > svg {
+  color: var(--accent);
+}
+
+.file-browser-bookmark-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.file-browser-bookmark-name,
+.file-browser-bookmark-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-browser-bookmark-name {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.file-browser-bookmark-path {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.file-browser-bookmarks-empty {
+  padding: 10px 4px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+.file-transfer-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.file-transfer-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--body);
+  font-size: 12px;
+}
+
+.file-transfer-field select,
+.file-transfer-field input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  outline: none;
+  background: var(--surface-card);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.file-transfer-field select:focus-visible,
+.file-transfer-field input:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.file-transfer-field input::placeholder {
+  color: var(--muted);
 }

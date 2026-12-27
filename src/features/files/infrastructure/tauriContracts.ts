@@ -1,4 +1,4 @@
-import type { FileBrowserEntry, FileBrowserProtocol } from "../contracts";
+import type { FileBrowserEntry, FileBrowserProtocol, FileTransferMode } from "../contracts";
 
 export interface FileDirectoryListingDto {
   path: string;
@@ -6,4 +6,11 @@ export interface FileDirectoryListingDto {
   protocol: FileBrowserProtocol;
   entries: FileBrowserEntry[];
   isTruncated: boolean;
+}
+
+export interface FileTransferRequestDto {
+  terminalId: number;
+  sourcePath: string;
+  destinationDirectory: string;
+  mode: FileTransferMode;
 }

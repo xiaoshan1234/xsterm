@@ -8,6 +8,13 @@ pub(crate) enum FileBrowserProtocol {
     Sftp,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum FileTransferMode {
+    Copy,
+    Move,
+}
+
 /// One directory entry returned to the file browser.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]

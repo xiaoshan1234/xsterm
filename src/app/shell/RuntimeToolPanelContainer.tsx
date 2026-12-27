@@ -134,6 +134,7 @@ export function RuntimeToolPanelContainer({
       workspaceManagerItems={workspaceManagerItems}
       bookmarkItems={bookmarkItems}
       activeTerminalId={activeTerminal?.id}
+      activeTerminalConfigId={activeTerminal?.configId}
       onOpenFile={openFile}
       onRemoveBookmark={onRemoveBookmark}
       onClearBookmarks={onClearBookmarks}

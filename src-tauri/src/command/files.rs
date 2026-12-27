@@ -3,7 +3,7 @@ use std::sync::Arc;
 use tauri::State;
 
 use crate::connect::registry::TerminalRegistry;
-use crate::shared::files::FileDirectoryListing;
+use crate::shared::files::{FileDirectoryListing, FileTransferMode};
 
 /// List a directory reachable from the active terminal. Local sessions use
 /// the host filesystem; SSH sessions and remote tmux panes use SFTP.
@@ -15,6 +15,21 @@ pub async fn list_session_directory(
 ) -> Result<FileDirectoryListing, String> {
     state
         .list_session_directory(terminal_id, path.as_deref())
+        .await
+}
+
+/// Copy or move a file or folder into another folder on the same session
+/// filesystem.
+#[tauri::command]
+pub async fn transfer_session_path(
+    terminal_id: u32,
+    source_path: String,
+    destination_directory: String,
+    mode: FileTransferMode,
+    state: State<'_, Arc<TerminalRegistry>>,
+) -> Result<(), String> {
+    state
+        .transfer_session_path(terminal_id, &source_path, &destination_directory, mode)
         .await
 }
 

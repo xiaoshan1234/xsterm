@@ -4,5 +4,7 @@ export type {
   FileBrowserEntry,
   FileBrowserProtocol,
   FileDirectoryListing,
+  FileTransferMode,
+  PathTransferrer,
 } from "./contracts";
 export { FileBrowserPanel } from "./ui/FileBrowserPanel";

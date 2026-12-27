@@ -10,7 +10,7 @@ use russh_sftp::client::SftpSession;
 use crate::connect::event_emitter::EventEmitter;
 use crate::connect::files::{
     download_sftp_file, list_local_directory, list_sftp_directory, open_sftp_session,
-    resolve_local_file_path,
+    resolve_local_file_path, transfer_local_path, transfer_sftp_path,
 };
 use crate::connect::git::load_local_git_tree;
 use crate::connect::local::create_local_terminal;
@@ -20,7 +20,7 @@ use crate::connect::terminal::{BoundTerminal, TerminalTransport};
 use crate::connect::tmux::TmuxSession;
 use crate::feature::logging::terminal_log::TerminalLogRegistry;
 use crate::shared::capabilities::CapabilityFlags;
-use crate::shared::files::FileDirectoryListing;
+use crate::shared::files::{FileDirectoryListing, FileTransferMode};
 use crate::shared::git::GitTreeSnapshot;
 use crate::shared::terminal::{
     build_local_image_path, build_remote_image_path, tmux_pane_info, LocalTerminalConfig,
@@ -458,6 +458,54 @@ impl TerminalRegistry {
         }
     }
 
+    pub(crate) async fn transfer_session_path(
+        &self,
+        id: u32,
+        source_path: &str,
+        destination_directory: &str,
+        mode: FileTransferMode,
+    ) -> Result<(), String> {
+        let session = self.get(id)?;
+        match &session.info.kind {
+            TerminalKind::Local { .. } => {
+                transfer_local_path(source_path, destination_directory, mode)
+            }
+            TerminalKind::Ssh { .. } => {
+                let config = session
+                    .ssh_config
+                    .as_ref()
+                    .ok_or_else(|| "SSH session has no connection configuration".to_string())?;
+                self.transfer_sftp_path_for_session(
+                    id,
+                    config,
+                    source_path,
+                    destination_directory,
+                    mode,
+                )
+                .await
+            }
+            TerminalKind::TmuxPane { .. } => {
+                if let TerminalTransport::TmuxPane { control, .. } = &session.transport {
+                    if let Some(config) = control.ssh_config() {
+                        return self
+                            .transfer_sftp_path_for_session(
+                                id,
+                                &config,
+                                source_path,
+                                destination_directory,
+                                mode,
+                            )
+                            .await;
+                    }
+                }
+                Err("File operations are unavailable for local tmux panes".to_string())
+            }
+            TerminalKind::Wsl { .. } => {
+                Err("File operations are not yet available for WSL sessions".to_string())
+            }
+        }
+    }
+
     pub(crate) async fn get_session_git_tree(&self, id: u32) -> Result<GitTreeSnapshot, String> {
         let session = self.get(id)?;
         match &session.info.kind {
@@ -550,6 +598,37 @@ impl TerminalRegistry {
         let local_path = download_sftp_file(&sftp_session, remote_path, id).await?;
         self.sftp_sessions.insert(id, sftp_session);
         Ok(local_path)
+    }
+
+    async fn transfer_sftp_path_for_session(
+        &self,
+        id: u32,
+        config: &SshConfig,
+        source_path: &str,
+        destination_directory: &str,
+        mode: FileTransferMode,
+    ) -> Result<(), String> {
+        let existing_session = self
+            .sftp_sessions
+            .get(&id)
+            .map(|entry| Arc::clone(entry.value()));
+        let (sftp_session, is_new) = if let Some(existing_session) = existing_session {
+            (existing_session, false)
+        } else {
+            (Arc::new(open_sftp_session(config).await?), true)
+        };
+        let result =
+            transfer_sftp_path(&sftp_session, source_path, destination_directory, mode).await;
+        if result.is_err() {
+            if is_new {
+                let _ = sftp_session.close().await;
+            } else {
+                self.remove_sftp_session(id);
+            }
+        } else if is_new {
+            self.sftp_sessions.insert(id, sftp_session);
+        }
+        result
     }
 
     fn remove_sftp_session(&self, id: u32) {

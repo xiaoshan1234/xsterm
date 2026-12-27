@@ -12,6 +12,7 @@ import "./ContextMenu.css";
 export interface ContextMenuItem {
   id?: string;
   label: string;
+  title?: string;
   onClick: () => void;
   danger?: boolean;
   disabled?: boolean;
@@ -113,6 +114,7 @@ export const ContextMenu = forwardRef<ContextMenuRef, ContextMenuProps>(function
                 ? { role: "menuitemcheckbox", "aria-checked": item.checked }
                 : {})}
               disabled={item.disabled}
+              title={item.title}
               onClick={() => handleItemClick(item)}
             >
               {item.checked !== undefined && (

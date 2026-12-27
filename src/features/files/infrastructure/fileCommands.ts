@@ -1,12 +1,18 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { TerminalId } from "../../../models";
-import type { FileDirectoryListing } from "../contracts";
+import type { FileDirectoryListing, FileTransferMode } from "../contracts";
 import type { FileDirectoryListingDto } from "./tauriContracts";
 
 type InvokeFunction = <Value>(command: string, args?: Record<string, unknown>) => Promise<Value>;
 
 export interface FileCommandClient {
   listSessionDirectory(terminalId: TerminalId, path?: string): Promise<FileDirectoryListing>;
+  transferSessionPath(
+    terminalId: TerminalId,
+    sourcePath: string,
+    destinationDirectory: string,
+    mode: FileTransferMode,
+  ): Promise<void>;
 }
 
 export function createFileCommandClient(
@@ -22,6 +28,14 @@ export function createFileCommandClient(
         path,
       });
       return toFileDirectoryListing(listing);
+    },
+    async transferSessionPath(terminalId, sourcePath, destinationDirectory, mode) {
+      await invokeFunction<void>("transfer_session_path", {
+        terminalId,
+        sourcePath,
+        destinationDirectory,
+        mode,
+      });
     },
   };
 }
