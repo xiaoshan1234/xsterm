@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import { CloseIcon } from "../../shared/icons/Icon";
 import { BottomBar } from "./BottomBar";
 import { Toolbar } from "./Toolbar";
 import { ToolPanel } from "./ToolPanel";
@@ -35,6 +36,7 @@ export interface AppShellProps {
   isInteractionBlocked?: boolean;
   onSelectTool: (tool: ToolId) => void;
   onSelectBottomAreaTab: (tabId: BottomAreaTabId) => void;
+  onCloseBottomArea: () => void;
   onOpenSettings: () => void;
   disabledTools?: readonly ToolId[];
   disabledToolReason?: Partial<Record<ToolId, string>>;
@@ -63,6 +65,7 @@ export function AppShell({
   isInteractionBlocked = false,
   onSelectTool,
   onSelectBottomAreaTab,
+  onCloseBottomArea,
   onOpenSettings,
   disabledTools,
   disabledToolReason,
@@ -132,26 +135,41 @@ export function AppShell({
                   }}
                 />
               )}
-              <div className="shell-bottom-area-tabs" role="tablist" aria-label="Bottom area tabs">
-                {bottomAreaTabs.map((tab) => {
-                  const isActive = tab.id === activeBottomAreaTabId;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      id={`shell-bottom-area-tab-${tab.id}`}
-                      className={`shell-bottom-area-tab ${
-                        isActive ? "shell-bottom-area-tab--active" : ""
-                      }`}
-                      role="tab"
-                      aria-selected={isActive}
-                      aria-controls={`shell-bottom-area-panel-${tab.id}`}
-                      onClick={() => onSelectBottomAreaTab(tab.id)}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
+              <div className="shell-bottom-area-tabs">
+                <div
+                  className="shell-bottom-area-tab-list"
+                  role="tablist"
+                  aria-label="Bottom area tabs"
+                >
+                  {bottomAreaTabs.map((tab) => {
+                    const isActive = tab.id === activeBottomAreaTabId;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        id={`shell-bottom-area-tab-${tab.id}`}
+                        className={`shell-bottom-area-tab ${
+                          isActive ? "shell-bottom-area-tab--active" : ""
+                        }`}
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-controls={`shell-bottom-area-panel-${tab.id}`}
+                        onClick={() => onSelectBottomAreaTab(tab.id)}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  className="shell-bottom-area-close"
+                  aria-label="Close bottom area"
+                  title="Close bottom area"
+                  onClick={onCloseBottomArea}
+                >
+                  <CloseIcon size={14} />
+                </button>
               </div>
               <div
                 id={`shell-bottom-area-panel-${activeBottomAreaTabId}`}

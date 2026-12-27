@@ -280,6 +280,7 @@ export function AppShellRuntime() {
             isInteractionBlocked={overlayController.error !== null}
             onSelectTool={shellUi.toggleTool}
             onSelectBottomAreaTab={shellUi.setActiveBottomAreaTabId}
+            onCloseBottomArea={shellUi.closeBottomArea}
             onOpenSettings={() => overlayController.openDialog({ kind: "settings" })}
           />
         </TerminalViewportProvider>

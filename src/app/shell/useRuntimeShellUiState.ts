@@ -58,6 +58,9 @@ export function useRuntimeShellUiState(paneTargetKeys: readonly string[]) {
   const toggleBottomArea = useCallback(() => {
     setIsBottomAreaOpen((current) => !current);
   }, []);
+  const closeBottomArea = useCallback(() => {
+    setIsBottomAreaOpen(false);
+  }, []);
   const openBottomArea = useCallback((tabId: BottomAreaTabId = "sender") => {
     setActiveBottomAreaTabId(tabId);
     setIsBottomAreaOpen(true);
@@ -69,6 +72,7 @@ export function useRuntimeShellUiState(paneTargetKeys: readonly string[]) {
   return {
     activeBottomAreaTabId,
     activeTool,
+    closeBottomArea,
     cycleTool,
     findQuery,
     isBottomAreaOpen,

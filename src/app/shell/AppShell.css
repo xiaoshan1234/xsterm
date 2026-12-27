@@ -545,9 +545,21 @@
   display: flex;
   flex: 0 0 32px;
   min-width: 0;
-  overflow-x: auto;
+  overflow: hidden;
   border-bottom: 1px solid var(--hairline);
   background: var(--canvas-soft);
+}
+
+.shell-bottom-area-tab-list {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.shell-bottom-area-tab-list::-webkit-scrollbar {
+  display: none;
 }
 
 .shell-bottom-area-tab {
@@ -579,6 +591,33 @@
   left: 0;
   height: 2px;
   background: var(--accent);
+}
+
+.shell-bottom-area-close {
+  display: inline-grid;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 31px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--hairline);
+  background: var(--canvas-soft);
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.shell-bottom-area-close:hover {
+  background: var(--bg-hover);
+  color: var(--ink);
+}
+
+.shell-bottom-area-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .shell-bottom-area-tab:focus-visible {

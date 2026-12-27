@@ -211,6 +211,7 @@ export function AppShellPreview() {
       isInteractionBlocked={activeDialog === "error"}
       onSelectTool={handleSelectTool}
       onSelectBottomAreaTab={setActiveBottomAreaTabId}
+      onCloseBottomArea={() => setIsBottomAreaOpen(false)}
       onOpenSettings={() => setIsSettingsOpen(true)}
     />
   );

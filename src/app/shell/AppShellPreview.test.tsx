@@ -130,6 +130,20 @@ describe("AppShellPreview", () => {
     expect(screen.getByRole("region", { name: "Global text sender" })).toBeTruthy();
   });
 
+  it("closes the bottom area from the tab bar close button", () => {
+    const { container } = render(<AppShellPreview />);
+    toggleBottomAreaFromViewMenu();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close bottom area" }));
+
+    expect(screen.queryByRole("region", { name: "Global text sender" })).toBeNull();
+    expect(
+      container
+        .querySelector(".shell-bottom-area")
+        ?.classList.contains("shell-bottom-area--closed"),
+    ).toBe(true);
+  });
+
   it("toggles the shell regions from the View menu", () => {
     const { container } = render(<AppShellPreview />);
 
