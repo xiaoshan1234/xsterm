@@ -601,7 +601,6 @@
   place-items: center;
   padding: 0;
   border: 0;
-  border-left: 1px solid var(--hairline);
   background: var(--canvas-soft);
   color: var(--muted);
   cursor: pointer;
