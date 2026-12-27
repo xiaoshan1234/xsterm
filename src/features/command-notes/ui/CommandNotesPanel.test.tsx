@@ -25,6 +25,7 @@ describe("CommandNotesPanel", () => {
     expect(screen.getByText("default", { selector: ".command-notes-group-name" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Delete group default" })).toBeNull();
 
+    fireEvent.click(screen.getByRole("button", { name: "Add Note" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Command" }), {
       target: { value: "git status" },
     });
@@ -37,12 +38,14 @@ describe("CommandNotesPanel", () => {
   it("creates custom groups and adds notes to the selected group", () => {
     render(<TestPanel onInsert={vi.fn()} />);
 
+    fireEvent.click(screen.getByRole("button", { name: "New Group" }));
     fireEvent.change(screen.getByRole("textbox", { name: "New group name" }), {
       target: { value: "Deploy" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Add group" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(screen.getByRole("button", { name: "Delete group Deploy" })).toBeTruthy();
 
+    fireEvent.click(screen.getByRole("button", { name: "Add Note" }));
     fireEvent.change(screen.getByRole("combobox", { name: "New note group" }), {
       target: { value: screen.getByRole("option", { name: "Deploy" }).getAttribute("value")! },
     });

@@ -1,123 +1,12 @@
-.command-notes-panel {
+.command-notes-list {
   display: flex;
-  height: 100%;
-  min-height: 0;
-  flex-direction: column;
-}
-
-.command-notes-composer,
-.command-notes-group-form {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: column;
-  gap: var(--space-xs);
-  padding: 10px;
-  border-bottom: 1px solid var(--hairline);
-  background: var(--canvas-soft);
-}
-
-.command-notes-group-form {
-  border-top: 1px solid var(--hairline);
-  border-bottom: 0;
-}
-
-.command-notes-composer input,
-.command-notes-composer select,
-.command-notes-group-form input {
-  min-width: 0;
-  height: 32px;
-  padding: 0 9px;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
-  outline: none;
-  background: var(--surface-card);
-  color: var(--ink);
-  font-family: inherit;
-  font-size: 12px;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.command-notes-composer input,
-.command-notes-group-form input {
-  width: 100%;
-}
-
-.command-notes-composer input:focus-visible,
-.command-notes-composer select:focus-visible,
-.command-notes-group-form input:focus-visible {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-soft);
-}
-
-.command-notes-composer input::placeholder,
-.command-notes-group-form input::placeholder {
-  color: var(--muted);
-}
-
-.command-notes-composer-row {
-  display: flex;
-  gap: var(--space-xs);
-  align-items: stretch;
-}
-
-.command-notes-group-select-field {
-  position: relative;
-  display: flex;
-  flex: 1;
-  min-width: 0;
-}
-
-.command-notes-composer-row select {
-  width: 100%;
-  padding-right: 28px;
-  appearance: none;
-  cursor: pointer;
-}
-
-.command-notes-composer-row select:hover:not(:disabled) {
-  border-color: var(--muted-soft);
-  background: var(--bg-hover);
-}
-
-.command-notes-group-select-chevron {
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  display: inline-grid;
-  place-items: center;
-  color: var(--muted);
-  pointer-events: none;
-  transform: translateY(-50%) rotate(90deg);
-}
-
-.command-notes-group-select-field:hover .command-notes-group-select-chevron {
-  color: var(--body);
-}
-
-.command-notes-group-select-field:focus-within .command-notes-group-select-chevron {
-  color: var(--ink);
-}
-
-.command-notes-composer-row .btn,
-.command-notes-group-form .btn {
-  min-height: 32px;
-  padding: 0 var(--space-sm);
-  border-radius: var(--radius-sm);
-  font-size: 12px;
-}
-
-.command-notes-scroll {
-  display: flex;
-  flex: 1;
-  min-height: 0;
   flex-direction: column;
   gap: 6px;
-  padding: 10px;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  overscroll-behavior: contain;
+}
+
+.command-notes-dialog .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .command-notes-group {

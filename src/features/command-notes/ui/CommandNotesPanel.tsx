@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState } from "react";
 import {
   DEFAULT_COMMAND_NOTE_GROUP_ID,
   normalizeCommandNoteText,
@@ -6,6 +6,9 @@ import {
 } from "../contracts";
 import { useCommandNotes } from "../state/CommandNotesContext";
 import { CloseIcon, ChevronIcon } from "../../../shared/icons/Icon";
+import { Dialog } from "../../../shared/ui/Dialog";
+import { FormField } from "../../../shared/ui/FormField";
+import { ManagerActionButton, ManagerPanelFrame } from "../../../shared/ui/ManagerPanel";
 import "./CommandNotesPanel.css";
 
 interface CommandNotesPanelProps {
@@ -17,6 +20,7 @@ export function CommandNotesPanel({ onInsert }: CommandNotesPanelProps) {
   const [command, setCommand] = useState("");
   const [selectedGroupId, setSelectedGroupId] = useState(DEFAULT_COMMAND_NOTE_GROUP_ID);
   const [groupName, setGroupName] = useState("");
+  const [activeDialog, setActiveDialog] = useState<"note" | "group" | null>(null);
   const [collapsedGroupIds, setCollapsedGroupIds] = useState<ReadonlySet<string>>(() => new Set());
   const normalizedCommand = normalizeCommandNoteText(command);
   const normalizedGroupName = groupName.trim();
@@ -34,18 +38,18 @@ export function CommandNotesPanel({ onInsert }: CommandNotesPanelProps) {
     return groupedNotes;
   }, [groups, notes]);
 
-  const handleAddNote = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleAddNote = () => {
     if (!normalizedCommand) return;
     addNote(normalizedCommand, selectedGroupId);
     setCommand("");
+    setActiveDialog(null);
   };
 
-  const handleAddGroup = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleAddGroup = () => {
     if (!normalizedGroupName || isDuplicateGroupName) return;
     addGroup(normalizedGroupName);
     setGroupName("");
+    setActiveDialog(null);
   };
 
   const handleRemoveGroup = (groupId: string) => {
@@ -68,71 +72,130 @@ export function CommandNotesPanel({ onInsert }: CommandNotesPanelProps) {
   };
 
   return (
-    <div className="command-notes-panel">
-      <form className="command-notes-composer" onSubmit={handleAddNote}>
-        <input
-          type="text"
-          aria-label="Command"
-          placeholder="Enter a command"
-          spellCheck={false}
-          value={command}
-          onChange={(event) => setCommand(event.target.value)}
-        />
-        <div className="command-notes-composer-row">
-          <span className="command-notes-group-select-field">
-            <select
-              aria-label="New note group"
-              value={selectedGroupId}
-              onChange={(event) => setSelectedGroupId(event.target.value)}
-            >
-              {groups.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </select>
-            <span className="command-notes-group-select-chevron" aria-hidden="true">
-              <ChevronIcon size={12} />
-            </span>
-          </span>
-          <button type="submit" className="btn btn--primary" disabled={!normalizedCommand}>
-            Add
-          </button>
+    <>
+      <ManagerPanelFrame
+        footer={
+          <>
+            <ManagerActionButton
+              label="Add Note"
+              variant="primary"
+              onClick={() => {
+                setCommand("");
+                setActiveDialog("note");
+              }}
+            />
+            <ManagerActionButton
+              label="New Group"
+              onClick={() => {
+                setGroupName("");
+                setActiveDialog("group");
+              }}
+            />
+          </>
+        }
+      >
+        <div className="command-notes-list">
+          {groups.map((group) => (
+            <CommandNoteGroupSection
+              key={group.id}
+              group={group}
+              notes={notesByGroup.get(group.id) ?? []}
+              isExpanded={!collapsedGroupIds.has(group.id)}
+              onToggle={() => toggleGroup(group.id)}
+              onInsert={onInsert}
+              onRemoveNote={removeNote}
+              onRemoveGroup={handleRemoveGroup}
+            />
+          ))}
         </div>
-      </form>
+      </ManagerPanelFrame>
 
-      <div className="command-notes-scroll">
-        {groups.map((group) => (
-          <CommandNoteGroupSection
-            key={group.id}
-            group={group}
-            notes={notesByGroup.get(group.id) ?? []}
-            isExpanded={!collapsedGroupIds.has(group.id)}
-            onToggle={() => toggleGroup(group.id)}
-            onInsert={onInsert}
-            onRemoveNote={removeNote}
-            onRemoveGroup={handleRemoveGroup}
+      <Dialog
+        isOpen={activeDialog === "note"}
+        onClose={() => setActiveDialog(null)}
+        title="Add Command Note"
+        description="Save a command and choose which group it belongs to."
+        size="small"
+        className="command-notes-dialog"
+        footer={
+          <div className="dialog-footer-buttons">
+            <button className="btn btn--secondary" onClick={() => setActiveDialog(null)}>
+              Cancel
+            </button>
+            <button
+              className="btn btn--primary"
+              disabled={!normalizedCommand}
+              onClick={handleAddNote}
+            >
+              Add
+            </button>
+          </div>
+        }
+      >
+        <FormField label="Command">
+          <input
+            type="text"
+            aria-label="Command"
+            placeholder="Enter a single-line command"
+            spellCheck={false}
+            value={command}
+            onChange={(event) => setCommand(event.target.value)}
+            onKeyDown={(event) => event.key === "Enter" && handleAddNote()}
+            autoFocus
           />
-        ))}
-      </div>
+        </FormField>
+        <FormField label="Group">
+          <select
+            aria-label="New note group"
+            value={selectedGroupId}
+            onChange={(event) => setSelectedGroupId(event.target.value)}
+          >
+            {groups.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.name}
+              </option>
+            ))}
+          </select>
+        </FormField>
+      </Dialog>
 
-      <form className="command-notes-group-form" onSubmit={handleAddGroup}>
-        <input
-          type="text"
-          aria-label="New group name"
-          placeholder="New group"
-          value={groupName}
-          onChange={(event) => setGroupName(event.target.value)}
-        />
-        <button
-          type="submit"
-          className="btn btn--secondary"
-          disabled={!normalizedGroupName || isDuplicateGroupName}
-        >
-          Add group
-        </button>
-      </form>
-    </div>
+      <Dialog
+        isOpen={activeDialog === "group"}
+        onClose={() => setActiveDialog(null)}
+        title="Create Group"
+        size="small"
+        className="command-notes-dialog"
+        footer={
+          <div className="dialog-footer-buttons">
+            <button className="btn btn--secondary" onClick={() => setActiveDialog(null)}>
+              Cancel
+            </button>
+            <button
+              className="btn btn--primary"
+              disabled={!normalizedGroupName || isDuplicateGroupName}
+              onClick={handleAddGroup}
+            >
+              Create
+            </button>
+          </div>
+        }
+      >
+        {isDuplicateGroupName && (
+          <div className="dialog-error">A group with this name already exists</div>
+        )}
+        <FormField label="Group Name">
+          <input
+            type="text"
+            aria-label="New group name"
+            placeholder="e.g., Deploy, Database"
+            value={groupName}
+            onChange={(event) => setGroupName(event.target.value)}
+            onKeyDown={(event) => event.key === "Enter" && handleAddGroup()}
+            autoFocus
+          />
+        </FormField>
+      </Dialog>
+    </>
   );
 }
 
