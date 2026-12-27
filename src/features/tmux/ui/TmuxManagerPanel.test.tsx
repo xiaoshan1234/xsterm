@@ -52,6 +52,7 @@ describe("TmuxManagerPanel", () => {
         groups={groups}
         onCreateTmux={() => undefined}
         onCreateTmuxFromConfig={onCreateTmuxFromConfig}
+        onAttachTmuxFromConfig={() => undefined}
         onNewTmux={() => undefined}
         onOpenConfig={() => undefined}
         onEditConfig={() => undefined}
@@ -66,6 +67,28 @@ describe("TmuxManagerPanel", () => {
     expect(onCreateTmuxFromConfig).toHaveBeenCalledWith("work");
   });
 
+  it("attaches directly from the selected saved configuration", () => {
+    const onAttachTmuxFromConfig = vi.fn();
+    render(
+      <TmuxManagerPanel
+        groups={groups}
+        onCreateTmux={() => undefined}
+        onCreateTmuxFromConfig={() => undefined}
+        onAttachTmuxFromConfig={onAttachTmuxFromConfig}
+        onNewTmux={() => undefined}
+        onOpenConfig={() => undefined}
+        onEditConfig={() => undefined}
+        onRemoveConfig={() => undefined}
+        onDetachConfig={() => undefined}
+      />,
+    );
+
+    fireEvent.contextMenu(screen.getByRole("option", { name: /^WSL codex/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Attach" }));
+
+    expect(onAttachTmuxFromConfig).toHaveBeenCalledWith("codex");
+  });
+
   it("groups sessions by base configuration and collapses a directory", () => {
     const onDetachConfig = vi.fn();
     render(
@@ -73,6 +96,7 @@ describe("TmuxManagerPanel", () => {
         groups={groups}
         onCreateTmux={() => undefined}
         onCreateTmuxFromConfig={() => undefined}
+        onAttachTmuxFromConfig={() => undefined}
         onNewTmux={() => undefined}
         onOpenConfig={() => undefined}
         onEditConfig={() => undefined}

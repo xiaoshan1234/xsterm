@@ -15,6 +15,7 @@ interface TmuxManagerPanelProps {
   groups: readonly TmuxManagerGroupViewData[];
   onCreateTmux: () => void;
   onCreateTmuxFromConfig: (configId: string) => void;
+  onAttachTmuxFromConfig: (configId: string) => void;
   onNewTmux: () => void;
   onOpenConfig: (configId: string) => void;
   onEditConfig: (configId: string) => void;
@@ -26,6 +27,7 @@ export function TmuxManagerPanel({
   groups,
   onCreateTmux,
   onCreateTmuxFromConfig,
+  onAttachTmuxFromConfig,
   onNewTmux,
   onOpenConfig,
   onEditConfig,
@@ -86,6 +88,12 @@ export function TmuxManagerPanel({
                       id: "create",
                       label: "Create",
                       onClick: () => onCreateTmuxFromConfig(item.configId),
+                    },
+                    {
+                      id: "attach",
+                      label: "Attach",
+                      onClick: () => onAttachTmuxFromConfig(item.configId),
+                      disabled: item.isOpen,
                     },
                     {
                       id: "detach",

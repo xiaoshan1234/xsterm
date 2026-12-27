@@ -81,6 +81,12 @@ export function ManagerPreview({ activeTool, onOpenDialog }: ManagerPreviewProps
                   label: "Create",
                   onClick: () => undefined,
                 },
+                {
+                  id: "attach",
+                  label: "Attach",
+                  onClick: () => undefined,
+                  disabled: true,
+                },
                 { id: "detach", label: "Detach", onClick: () => undefined },
                 {
                   id: "edit",
@@ -97,6 +103,11 @@ export function ManagerPreview({ activeTool, onOpenDialog }: ManagerPreviewProps
                 {
                   id: "create",
                   label: "Create",
+                  onClick: () => undefined,
+                },
+                {
+                  id: "attach",
+                  label: "Attach",
                   onClick: () => undefined,
                 },
                 { id: "detach", label: "Detach", onClick: () => undefined, disabled: true },

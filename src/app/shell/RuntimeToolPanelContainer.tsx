@@ -41,7 +41,7 @@ export function RuntimeToolPanelContainer({
     runtimeStatus,
   } = model;
   const { savedConfigs, removeConfig, toggleGroup, deleteGroup } = launchConfig;
-  const { createTmuxSession, detachTmuxSession, openTmuxSessions } = tmuxRuntime;
+  const { attachTmuxSession, createTmuxSession, detachTmuxSession, openTmuxSessions } = tmuxRuntime;
   const {
     workspaces,
     savedWorkspaces,
@@ -99,6 +99,14 @@ export function RuntimeToolPanelContainer({
     );
   };
 
+  const attachTmuxFromConfig = (configId: string) => {
+    const target = savedConfigs.find((config) => config.id === configId);
+    if (target?.type !== "tmux-pane") return;
+    void attachTmuxSession(target.config, false, target.displayConfig).catch((cause) =>
+      onError("Unable to attach tmux session", cause),
+    );
+  };
+
   const openWorkspace = (configId: LaunchConfigId, isLoaded: boolean) => {
     if (isLoaded) {
       const loadedWorkspace = workspaces.find(
@@ -148,6 +156,7 @@ export function RuntimeToolPanelContainer({
       }
       onCreateTmux={() => onOpenDialog({ kind: "create-tmux" })}
       onCreateTmuxFromConfig={createTmuxFromConfig}
+      onAttachTmuxFromConfig={attachTmuxFromConfig}
       onAttachTmux={() => onOpenDialog({ kind: "attach-tmux" })}
       onNewGroup={() => onOpenDialog({ kind: "new-group" })}
       onToggleGroup={toggleGroup}

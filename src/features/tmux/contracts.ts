@@ -10,7 +10,11 @@ export interface TmuxRuntimeContextType {
     save?: boolean,
     displayConfig?: TerminalDisplayConfig,
   ) => Promise<Terminal>;
-  attachTmuxSession: (config: TmuxSessionConfig, save?: boolean) => Promise<Terminal>;
+  attachTmuxSession: (
+    config: TmuxSessionConfig,
+    save?: boolean,
+    displayConfig?: TerminalDisplayConfig,
+  ) => Promise<Terminal>;
   detachTmuxSession: (controllerId: number) => Promise<void>;
   reconnectTmuxSession: (controllerId: number) => Promise<Terminal>;
   createTmuxWindow: (controllerId: number) => Promise<void>;

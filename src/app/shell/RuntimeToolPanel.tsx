@@ -28,6 +28,7 @@ interface RuntimeToolPanelProps {
   onCreateTerminal: () => void;
   onCreateTmux: () => void;
   onCreateTmuxFromConfig: (configId: string) => void;
+  onAttachTmuxFromConfig: (configId: string) => void;
   onAttachTmux: () => void;
   onNewGroup: () => void;
   onToggleGroup: (id: number) => void;
@@ -61,6 +62,7 @@ export function RuntimeToolPanel({
   onCreateTerminal,
   onCreateTmux,
   onCreateTmuxFromConfig,
+  onAttachTmuxFromConfig,
   onAttachTmux,
   onNewGroup,
   onToggleGroup,
@@ -120,6 +122,7 @@ export function RuntimeToolPanel({
           groups={tmuxManagerGroups}
           onCreateTmux={onCreateTmux}
           onCreateTmuxFromConfig={onCreateTmuxFromConfig}
+          onAttachTmuxFromConfig={onAttachTmuxFromConfig}
           onNewTmux={onAttachTmux}
           onOpenConfig={onOpenConfig}
           onEditConfig={onEditTmuxConfig}
