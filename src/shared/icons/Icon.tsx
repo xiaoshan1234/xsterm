@@ -138,6 +138,15 @@ export const SessionIcon = icon(
   </>,
 );
 
+export const TmuxIcon = icon(
+  "0 0 24 24",
+  <>
+    <path d="M7 18.5h10a4 4 0 0 0 .6-7.95A6.2 6.2 0 0 0 5.4 8.7 5 5 0 0 0 7 18.5Z" />
+    <path d="m8 11.5 2 1.7-2 1.7" />
+    <path d="M11.7 14.9h2.8" />
+  </>,
+);
+
 export const ShellIcon = icon(
   "0 0 24 24",
   <>
@@ -149,9 +158,9 @@ export const ShellIcon = icon(
 export const SshIcon = icon(
   "0 0 24 24",
   <>
-    <rect x="3" y="11" width="18" height="10" rx="2" />
-    <circle cx="12" cy="16" r="1" />
-    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    <circle cx="6" cy="12" r="3" />
+    <circle cx="18" cy="12" r="3" />
+    <line x1="9" y1="12" x2="15" y2="12" />
   </>,
 );
 

@@ -4,9 +4,9 @@ import {
   ChatIcon,
   FolderIcon,
   NoteIcon,
-  SessionIcon,
   SettingsIcon,
   SearchIcon,
+  TmuxIcon,
   WorkspaceIcon,
 } from "../../shared/icons/Icon";
 import { TOOL_ORDER, type ToolId } from "./types";
@@ -22,7 +22,7 @@ const TOOL_DEFINITIONS = {
   find: { id: "find", label: "Find in Terminal", icon: SearchIcon },
   files: { id: "files", label: "Files", icon: FolderIcon },
   "command-notes": { id: "command-notes", label: "Command Notes", icon: NoteIcon },
-  "tmux-manager": { id: "tmux-manager", label: "Tmux Manager", icon: SessionIcon },
+  "tmux-manager": { id: "tmux-manager", label: "Tmux Manager", icon: TmuxIcon },
   "workspace-manager": {
     id: "workspace-manager",
     label: "Workspace Manager",

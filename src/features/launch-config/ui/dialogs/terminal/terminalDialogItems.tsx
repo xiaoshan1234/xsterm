@@ -4,6 +4,7 @@ import {
   ShellIcon,
   SshIcon,
   TerminalIcon,
+  TmuxIcon,
   AppearanceIcon,
   KeyboardIcon,
   LogIcon,
@@ -56,7 +57,7 @@ export const SSH_SIDEBAR_ITEMS: SidebarItemDef[] = [
  * section's `TmuxForm`.
  */
 export const TMUX_SIDEBAR_ITEMS: SidebarItemDef[] = [
-  { id: "connection", label: "Connection", icon: <SessionIcon size={16} /> },
+  { id: "connection", label: "Connection", icon: <TmuxIcon size={16} /> },
   { id: "terminal", label: "Terminal", icon: <TerminalIcon size={16} /> },
   { id: "appearance", label: "Appearance", icon: <AppearanceIcon size={16} /> },
   { id: "input", label: "Input", icon: <KeyboardIcon size={16} /> },
