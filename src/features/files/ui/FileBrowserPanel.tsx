@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { TerminalId } from "../../../models";
-import { BookmarkIcon, FileIcon, FolderIcon } from "../../../shared/icons/Icon";
+import { BookmarkIcon, ChevronIcon, FileIcon, FolderIcon } from "../../../shared/icons/Icon";
 import { useDragResize } from "../../../shared/hooks/useDragResize";
 import { ContextMenu, type ContextMenuItem } from "../../../shared/ui/ContextMenu";
 import { Dialog } from "../../../shared/ui/Dialog";
@@ -406,23 +406,28 @@ function FileTransferDialog({
       >
         <label className="file-transfer-field">
           <span>Destination folder</span>
-          <select
-            aria-label="Destination folder"
-            value={destinationChoice}
-            disabled={isSubmitting}
-            onChange={(event) => setDestinationChoice(event.target.value)}
-          >
-            {bookmarks.length > 0 && (
-              <optgroup label="Bookmarks">
-                {bookmarks.map((path) => (
-                  <option key={path} value={path}>
-                    {path}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            <option value={OTHER_DESTINATION}>Other...</option>
-          </select>
+          <span className="file-transfer-select">
+            <select
+              aria-label="Destination folder"
+              value={destinationChoice}
+              disabled={isSubmitting}
+              onChange={(event) => setDestinationChoice(event.target.value)}
+            >
+              {bookmarks.length > 0 && (
+                <optgroup label="Bookmarks">
+                  {bookmarks.map((path) => (
+                    <option key={path} value={path}>
+                      {path}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              <option value={OTHER_DESTINATION}>Other...</option>
+            </select>
+            <span className="file-transfer-select-chevron" aria-hidden="true">
+              <ChevronIcon size={13} />
+            </span>
+          </span>
         </label>
         {destinationChoice === OTHER_DESTINATION && (
           <label className="file-transfer-field">

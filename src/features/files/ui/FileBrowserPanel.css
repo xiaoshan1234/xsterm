@@ -389,6 +389,45 @@ button.file-browser-row:hover {
   font-size: 12px;
 }
 
+.file-transfer-select {
+  position: relative;
+  display: flex;
+  width: 100%;
+}
+
+.file-transfer-field select {
+  padding-right: 32px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.file-transfer-field select:hover:not(:disabled) {
+  border-color: var(--muted-soft);
+  background: var(--bg-hover);
+}
+
+.file-transfer-select-chevron {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--muted);
+  pointer-events: none;
+  transform: translateY(-50%) rotate(90deg);
+  transition: color 0.15s;
+}
+
+.file-transfer-select:hover .file-transfer-select-chevron,
+.file-transfer-select:focus-within .file-transfer-select-chevron {
+  color: var(--ink);
+}
+
+.file-transfer-field select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .file-transfer-field select:focus-visible,
 .file-transfer-field input:focus-visible {
   border-color: var(--accent);
