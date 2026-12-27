@@ -229,3 +229,12 @@ export const HistoryIcon = icon(
     <polyline points="12 7 12 12 15 14" />
   </>,
 );
+
+export const AlertIcon = icon(
+  "0 0 24 24",
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7.5v5.5" />
+    <circle cx="12" cy="16.5" r="0.75" fill="currentColor" stroke="none" />
+  </>,
+);

@@ -76,6 +76,11 @@ export function ManagerPreview({ activeTool, onOpenDialog }: ManagerPreviewProps
               badge="WSL"
               onOpen={() => onOpenDialog("edit-tmux")}
               contextMenuItems={[
+                {
+                  id: "create",
+                  label: "Create",
+                  onClick: () => undefined,
+                },
                 { id: "detach", label: "Detach", onClick: () => undefined },
                 {
                   id: "edit",
@@ -89,6 +94,11 @@ export function ManagerPreview({ activeTool, onOpenDialog }: ManagerPreviewProps
               badge="WSL"
               onOpen={() => onOpenDialog("edit-tmux")}
               contextMenuItems={[
+                {
+                  id: "create",
+                  label: "Create",
+                  onClick: () => undefined,
+                },
                 { id: "detach", label: "Detach", onClick: () => undefined, disabled: true },
                 {
                   id: "edit",

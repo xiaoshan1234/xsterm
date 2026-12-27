@@ -14,6 +14,7 @@ import {
 interface TmuxManagerPanelProps {
   groups: readonly TmuxManagerGroupViewData[];
   onCreateTmux: () => void;
+  onCreateTmuxFromConfig: (configId: string) => void;
   onNewTmux: () => void;
   onOpenConfig: (configId: string) => void;
   onEditConfig: (configId: string) => void;
@@ -24,6 +25,7 @@ interface TmuxManagerPanelProps {
 export function TmuxManagerPanel({
   groups,
   onCreateTmux,
+  onCreateTmuxFromConfig,
   onNewTmux,
   onOpenConfig,
   onEditConfig,
@@ -80,6 +82,11 @@ export function TmuxManagerPanel({
                   onSelect={() => setSelectedId(item.configId)}
                   onOpen={() => onOpenConfig(item.configId)}
                   contextMenuItems={[
+                    {
+                      id: "create",
+                      label: "Create",
+                      onClick: () => onCreateTmuxFromConfig(item.configId),
+                    },
                     {
                       id: "detach",
                       label: "Detach",

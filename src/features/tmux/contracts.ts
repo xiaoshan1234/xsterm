@@ -1,11 +1,15 @@
-import type { Terminal } from "../../features/terminal";
+import type { Terminal, TerminalDisplayConfig } from "../../features/terminal";
 import type { TmuxSessionConfig } from "../../features/launch-config";
 import { type OpenTmuxSession, type TmuxControllerError } from "./state/types";
 
 export interface TmuxRuntimeContextType {
   openTmuxSessions: readonly OpenTmuxSession[];
   tmuxControllerErrors: Map<number, TmuxControllerError>;
-  createTmuxSession: (config: TmuxSessionConfig, save?: boolean) => Promise<Terminal>;
+  createTmuxSession: (
+    config: TmuxSessionConfig,
+    save?: boolean,
+    displayConfig?: TerminalDisplayConfig,
+  ) => Promise<Terminal>;
   attachTmuxSession: (config: TmuxSessionConfig, save?: boolean) => Promise<Terminal>;
   detachTmuxSession: (controllerId: number) => Promise<void>;
   reconnectTmuxSession: (controllerId: number) => Promise<Terminal>;

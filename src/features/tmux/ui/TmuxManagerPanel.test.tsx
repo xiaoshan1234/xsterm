@@ -45,12 +45,34 @@ const groups: readonly TmuxManagerGroupViewData[] = [
 ];
 
 describe("TmuxManagerPanel", () => {
+  it("creates a session directly from the selected saved configuration", () => {
+    const onCreateTmuxFromConfig = vi.fn();
+    render(
+      <TmuxManagerPanel
+        groups={groups}
+        onCreateTmux={() => undefined}
+        onCreateTmuxFromConfig={onCreateTmuxFromConfig}
+        onNewTmux={() => undefined}
+        onOpenConfig={() => undefined}
+        onEditConfig={() => undefined}
+        onRemoveConfig={() => undefined}
+        onDetachConfig={() => undefined}
+      />,
+    );
+
+    fireEvent.contextMenu(screen.getByRole("option", { name: /^WSL work/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+
+    expect(onCreateTmuxFromConfig).toHaveBeenCalledWith("work");
+  });
+
   it("groups sessions by base configuration and collapses a directory", () => {
     const onDetachConfig = vi.fn();
     render(
       <TmuxManagerPanel
         groups={groups}
         onCreateTmux={() => undefined}
+        onCreateTmuxFromConfig={() => undefined}
         onNewTmux={() => undefined}
         onOpenConfig={() => undefined}
         onEditConfig={() => undefined}

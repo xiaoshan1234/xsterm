@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { AlertIcon } from "../../shared/icons/Icon";
 import { Dialog } from "../../shared/ui/Dialog";
 import { FormField } from "../../shared/ui/FormField";
 import { type PreviewDialogId } from "./types";
@@ -176,7 +177,7 @@ function BlockingErrorPreview({ onClose }: { onClose: () => void }) {
         aria-describedby="shell-error-description"
       >
         <div className="shell-error-mark" aria-hidden="true">
-          !
+          <AlertIcon size={22} />
         </div>
         <div className="shell-error-copy">
           <div className="shell-eyebrow shell-eyebrow--error">Operation failed</div>
