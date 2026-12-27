@@ -83,10 +83,7 @@ export function PaneInitCard({
     <div className="pane-init-card">
       <div className="pane-init-card-inner">
         <div className="pane-init-card-heading">
-          <div className="pane-init-card-heading-copy">
-            <h2 className="pane-init-card-title">Terminals</h2>
-            <p className="pane-init-card-subtitle">Choose a terminal to start.</p>
-          </div>
+          <h2 className="pane-init-card-title">Terminals</h2>
         </div>
         {terminalItems.length === 0 ? (
           <p className="pane-init-card-empty">No terminals yet. Create one to get started.</p>

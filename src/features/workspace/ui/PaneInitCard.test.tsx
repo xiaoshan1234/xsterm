@@ -82,7 +82,7 @@ describe("PaneInitCard", () => {
     expect(screen.queryByRole("button", { name: "Open Saved" })).toBeNull();
     expect(screen.queryByText(/default/i)).toBeNull();
     expect(screen.getByRole("heading", { name: "Terminals" })).toBeTruthy();
-    expect(screen.getByText("Choose a terminal to start.")).toBeTruthy();
+    expect(screen.queryByText("Choose a terminal to start.")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /Local PowerShell/ }));
     await waitFor(() => expect(onCreateFromSavedConfig).toHaveBeenCalledWith("local-1"));
