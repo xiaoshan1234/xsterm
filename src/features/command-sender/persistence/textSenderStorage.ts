@@ -1,5 +1,10 @@
 import { getJsonStore } from "../../../infra/storage";
-import { createTextSenderTab, type TextSenderTab } from "../viewModels/textSenderViewModel";
+import {
+  DEFAULT_TEXT_SENDER_TAB_ID,
+  createDefaultTextSenderTab,
+  ensureDefaultTextSenderTab,
+  type TextSenderTab,
+} from "../viewModels/textSenderViewModel";
 
 export const TEXT_SENDER_STATE_SCHEMA_VERSION = 1 as const;
 
@@ -13,7 +18,7 @@ const textSenderStore = getJsonStore("ui-shell.json");
 const TEXT_SENDER_STATE_KEY = "textSenderState";
 
 export function createDefaultTextSenderState(): TextSenderState {
-  const tab = createTextSenderTab(1);
+  const tab = createDefaultTextSenderTab();
   return {
     version: TEXT_SENDER_STATE_SCHEMA_VERSION,
     tabs: [tab],
@@ -60,15 +65,11 @@ export function parseTextSenderState(raw: unknown): TextSenderState {
     tabs.push({ id, title, text });
   }
 
-  if (tabs.length === 0) {
-    return createDefaultTextSenderState();
-  }
-
   const rawActiveTabId = typeof raw.activeTabId === "string" ? raw.activeTabId.trim() : "";
   return {
     version: TEXT_SENDER_STATE_SCHEMA_VERSION,
-    tabs,
-    activeTabId: tabIds.has(rawActiveTabId) ? rawActiveTabId : tabs[0].id,
+    tabs: ensureDefaultTextSenderTab(tabs),
+    activeTabId: tabIds.has(rawActiveTabId) ? rawActiveTabId : DEFAULT_TEXT_SENDER_TAB_ID,
   };
 }
 

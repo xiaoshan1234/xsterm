@@ -66,7 +66,7 @@ describe("GlobalTextSender", () => {
     const input = screen.getByRole("textbox", { name: "Sender input" });
     fireEvent.change(input, { target: { value: "first tab" } });
     fireEvent.click(screen.getByRole("button", { name: "Add sender tab" }));
-    expect(screen.getByRole("tab", { name: "Tab 2" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Tab 1" }).getAttribute("aria-selected")).toBe("true");
     expect(
       (screen.getByRole("textbox", { name: "Sender input" }) as HTMLTextAreaElement).value,
     ).toBe("");
@@ -74,7 +74,7 @@ describe("GlobalTextSender", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Sender input" }), {
       target: { value: "second tab" },
     });
-    fireEvent.click(screen.getByRole("tab", { name: "Tab 1" }));
+    fireEvent.click(screen.getByRole("tab", { name: "default" }));
 
     expect(
       (screen.getByRole("textbox", { name: "Sender input" }) as HTMLTextAreaElement).value,
@@ -97,7 +97,7 @@ describe("GlobalTextSender", () => {
     expect(screen.getByText("chars/s")).toBeTruthy();
   });
 
-  it("inserts a command note at the active textarea cursor", () => {
+  it("keeps one permanent default sender tab for inserted commands", () => {
     const onInsertRequestHandled = vi.fn();
     const { rerender } = render(
       <GlobalTextSender
@@ -108,11 +108,8 @@ describe("GlobalTextSender", () => {
       />,
     );
 
-    const input = screen.getByRole("textbox", {
-      name: "Sender input",
-    }) as HTMLTextAreaElement;
-    fireEvent.change(input, { target: { value: "git " } });
-    input.setSelectionRange(4, 4);
+    expect(screen.getByRole("tab", { name: "default" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByRole("button", { name: "Close default" })).toBeNull();
 
     rerender(
       <GlobalTextSender
@@ -120,13 +117,39 @@ describe("GlobalTextSender", () => {
         selectedTargetId="target-1"
         onSelectTarget={vi.fn()}
         onSend={async () => undefined}
-        insertRequest={{ id: 1, text: "status" }}
+        insertRequest={{ id: 1, text: "git status" }}
         onInsertRequestHandled={onInsertRequestHandled}
       />,
     );
 
-    expect(input.value).toBe("git status");
-    expect(input.selectionStart).toBe(10);
+    expect(screen.getAllByRole("tab", { name: "default" })).toHaveLength(1);
+    expect(screen.getByRole("tab", { name: "default" }).getAttribute("aria-selected")).toBe("true");
+    expect(
+      (screen.getByRole("textbox", { name: "Sender input" }) as HTMLTextAreaElement).value,
+    ).toBe("git status");
     expect(onInsertRequestHandled).toHaveBeenCalledWith(1);
+
+    rerender(
+      <GlobalTextSender
+        targets={TARGETS}
+        selectedTargetId="target-1"
+        onSelectTarget={vi.fn()}
+        onSend={async () => undefined}
+        insertRequest={{ id: 2, text: "npm test" }}
+        onInsertRequestHandled={onInsertRequestHandled}
+      />,
+    );
+
+    expect(screen.getAllByRole("tab", { name: "default" })).toHaveLength(1);
+    expect(screen.getByRole("tab", { name: "default" }).getAttribute("aria-selected")).toBe("true");
+    expect(
+      (screen.getByRole("textbox", { name: "Sender input" }) as HTMLTextAreaElement).value,
+    ).toBe("npm test");
+    expect(onInsertRequestHandled).toHaveBeenCalledWith(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Add sender tab" }));
+    expect(screen.getByRole("tab", { name: "Tab 1" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Close Tab 1" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Close default" })).toBeNull();
   });
 });

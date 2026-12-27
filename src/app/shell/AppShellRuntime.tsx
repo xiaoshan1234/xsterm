@@ -27,11 +27,11 @@ type RuntimeAppShellProps = Omit<
   AppShellProps,
   "bookmarkCount" | "bookmarkIndex" | "onPrevBookmark" | "onNextBookmark" | "rightSidebar"
 > & {
-  onInsertCommandNote: (command: string) => void;
+  onInsertCommand: (command: string) => void;
 };
 
 function RuntimeAppShell(props: RuntimeAppShellProps) {
-  const { onInsertCommandNote, ...appShellProps } = props;
+  const { onInsertCommand, ...appShellProps } = props;
   const { terminals } = useTerminalRuntime();
   const viewport = useTerminalViewport();
   const { runtimeStatus } = props;
@@ -105,7 +105,7 @@ function RuntimeAppShell(props: RuntimeAppShellProps) {
                 id: "command-history",
                 label: "History",
                 icon: <HistoryIcon size={15} />,
-                content: <CommandHistoryPanel onInsert={onInsertCommandNote} />,
+                content: <CommandHistoryPanel onInsert={onInsertCommand} />,
               },
             ]}
           />
@@ -136,7 +136,7 @@ export function AppShellRuntime() {
   const [textSenderInsertRequest, setTextSenderInsertRequest] =
     useState<TextSenderInsertRequest | null>(null);
   const nextTextSenderInsertRequestIdRef = useRef(0);
-  const insertCommandNote = useCallback(
+  const insertCommand = useCallback(
     (command: string) => {
       nextTextSenderInsertRequestIdRef.current += 1;
       setTextSenderInsertRequest({
@@ -200,7 +200,7 @@ export function AppShellRuntime() {
       onOpenDialog={overlayController.openDialog}
       onRequestConfirm={overlayController.requestConfirm}
       onError={overlayController.showError}
-      onInsertCommandNote={insertCommandNote}
+      onInsertCommandNote={insertCommand}
     />
   );
 
@@ -254,7 +254,7 @@ export function AppShellRuntime() {
                 onCreateWorkspace={createDefaultWorkspace}
               />
             }
-            onInsertCommandNote={insertCommandNote}
+            onInsertCommand={insertCommand}
             bottomArea={
               shellUi.activeBottomAreaTabId === "sender" ? (
                 <GlobalTextSender

@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  createDefaultTextSenderTab,
+  ensureDefaultTextSenderTab,
   getNextTextSenderTabNumber,
   getSenderIntervalMs,
   normalizeSenderRate,
   splitTextForSender,
+  upsertDefaultTextSenderTab,
 } from "./textSenderViewModel";
 
 describe("textSenderViewModel", () => {
@@ -35,6 +38,22 @@ describe("textSenderViewModel", () => {
         { id: "custom-a", title: "A", text: "" },
         { id: "custom-b", title: "B", text: "" },
       ]),
-    ).toBe(3);
+    ).toBe(1);
+  });
+
+  it("keeps a permanent default sender tab and replaces its command", () => {
+    const initial = [createDefaultTextSenderTab()];
+    const withNote = upsertDefaultTextSenderTab(initial, "git status");
+    expect(withNote).toEqual([{ id: "sender-default", title: "default", text: "git status" }]);
+
+    expect(upsertDefaultTextSenderTab(withNote, "git pull")).toEqual([
+      { id: "sender-default", title: "default", text: "git pull" },
+    ]);
+    expect(
+      ensureDefaultTextSenderTab([{ id: "sender-tab-2", title: "Tab 2", text: "manual" }]),
+    ).toEqual([
+      { id: "sender-default", title: "default", text: "" },
+      { id: "sender-tab-2", title: "Tab 2", text: "manual" },
+    ]);
   });
 });

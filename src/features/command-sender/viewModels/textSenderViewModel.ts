@@ -6,6 +6,9 @@ export interface TextSenderTab {
   text: string;
 }
 
+export const DEFAULT_TEXT_SENDER_TAB_ID = "sender-default";
+export const DEFAULT_TEXT_SENDER_TAB_TITLE = "default";
+
 export const MIN_SENDER_RATE = 1;
 export const MAX_SENDER_RATE = 1000;
 
@@ -22,8 +25,40 @@ export function createTextSenderTab(tabNumber: number): TextSenderTab {
   };
 }
 
+export function createDefaultTextSenderTab(): TextSenderTab {
+  return {
+    id: DEFAULT_TEXT_SENDER_TAB_ID,
+    title: DEFAULT_TEXT_SENDER_TAB_TITLE,
+    text: "",
+  };
+}
+
+export function ensureDefaultTextSenderTab(
+  existingTabs: readonly TextSenderTab[],
+): TextSenderTab[] {
+  const existingDefault = existingTabs.find((tab) => tab.id === DEFAULT_TEXT_SENDER_TAB_ID);
+  const defaultTab: TextSenderTab = {
+    ...(existingDefault ?? createDefaultTextSenderTab()),
+    title: DEFAULT_TEXT_SENDER_TAB_TITLE,
+  };
+  return [defaultTab, ...existingTabs.filter((tab) => tab.id !== DEFAULT_TEXT_SENDER_TAB_ID)];
+}
+
+export function upsertDefaultTextSenderTab(
+  existingTabs: readonly TextSenderTab[],
+  command: string,
+): TextSenderTab[] {
+  const existingDefault = existingTabs.find((tab) => tab.id === DEFAULT_TEXT_SENDER_TAB_ID);
+  const defaultTab: TextSenderTab = {
+    ...(existingDefault ?? createDefaultTextSenderTab()),
+    title: DEFAULT_TEXT_SENDER_TAB_TITLE,
+    text: command,
+  };
+  return [defaultTab, ...existingTabs.filter((tab) => tab.id !== DEFAULT_TEXT_SENDER_TAB_ID)];
+}
+
 export function getNextTextSenderTabNumber(tabs: readonly TextSenderTab[]): number {
-  let highestTabNumber = tabs.length;
+  let highestTabNumber = 0;
   for (const tab of tabs) {
     const match = /^sender-tab-(\d+)$/.exec(tab.id);
     if (!match) continue;

@@ -8,7 +8,11 @@ import {
   createDefaultTextSenderState,
   type TextSenderState,
 } from "../persistence/textSenderStorage";
-import { createTextSenderTab, type TextSenderTab } from "../viewModels/textSenderViewModel";
+import {
+  DEFAULT_TEXT_SENDER_TAB_ID,
+  createDefaultTextSenderTab,
+  type TextSenderTab,
+} from "../viewModels/textSenderViewModel";
 import { useTextSenderPersistence } from "./useTextSenderPersistence";
 
 function ignorePersistenceError(_operation: string, _cause: unknown): void {}
@@ -25,8 +29,8 @@ function useHarness(
   repository: TextSenderRepository,
   onPersistenceError: (operation: string, cause: unknown) => void = ignorePersistenceError,
 ) {
-  const [tabs, setTabs] = useState<TextSenderTab[]>([createTextSenderTab(1)]);
-  const [activeTabId, setActiveTabId] = useState("sender-tab-1");
+  const [tabs, setTabs] = useState<TextSenderTab[]>([createDefaultTextSenderTab()]);
+  const [activeTabId, setActiveTabId] = useState(DEFAULT_TEXT_SENDER_TAB_ID);
   const status = useTextSenderPersistence({
     enabled: true,
     tabs,
@@ -59,7 +63,11 @@ describe("useTextSenderPersistence", () => {
     const { result } = renderHook(() => useHarness(repository));
 
     await waitFor(() => expect(result.current.status.isLoaded).toBe(true));
-    expect(result.current.tabs).toEqual(savedState.tabs);
+    const expectedTabs = [
+      createDefaultTextSenderTab(),
+      ...savedState.tabs.filter((tab) => tab.id !== DEFAULT_TEXT_SENDER_TAB_ID),
+    ];
+    expect(result.current.tabs).toEqual(expectedTabs);
     expect(result.current.activeTabId).toBe("sender-tab-3");
     expect(repository.persist).not.toHaveBeenCalled();
 
@@ -89,7 +97,7 @@ describe("useTextSenderPersistence", () => {
     expect(repository.persist).toHaveBeenCalledWith({
       version: 1,
       tabs: nextTabs,
-      activeTabId: "sender-tab-1",
+      activeTabId: DEFAULT_TEXT_SENDER_TAB_ID,
     });
   });
 

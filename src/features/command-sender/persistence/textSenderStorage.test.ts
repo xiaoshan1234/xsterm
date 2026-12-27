@@ -20,7 +20,10 @@ describe("parseTextSenderState", () => {
       ],
     };
 
-    expect(parseTextSenderState(savedState)).toEqual(savedState);
+    expect(parseTextSenderState(savedState)).toEqual({
+      ...savedState,
+      tabs: [{ id: "sender-default", title: "default", text: "" }, ...savedState.tabs],
+    });
   });
 
   it("ignores invalid and duplicate tabs and repairs an invalid active tab", () => {
@@ -38,8 +41,9 @@ describe("parseTextSenderState", () => {
       }),
     ).toEqual({
       version: TEXT_SENDER_STATE_SCHEMA_VERSION,
-      activeTabId: "sender-tab-1",
+      activeTabId: "sender-default",
       tabs: [
+        { id: "sender-default", title: "default", text: "" },
         { id: "sender-tab-1", title: "Tab 1", text: "line 1" },
         { id: "sender-tab-2", title: "Second", text: "" },
       ],

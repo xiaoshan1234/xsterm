@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DEFAULT_SENDER_RATES,
+  DEFAULT_TEXT_SENDER_TAB_ID,
   MAX_SENDER_RATE,
   MIN_SENDER_RATE,
+  createDefaultTextSenderTab,
   createTextSenderTab,
   getNextTextSenderTabNumber,
   getSenderUnitLabel,
   normalizeSenderRate,
   splitTextForSender,
+  upsertDefaultTextSenderTab,
   type TextSenderMode,
   type TextSenderTab,
 } from "../viewModels/textSenderViewModel";
@@ -50,8 +53,8 @@ export function GlobalTextSender({
   persistTabs = false,
   onPersistenceError,
 }: GlobalTextSenderProps) {
-  const [tabs, setTabs] = useState<TextSenderTab[]>(() => [createTextSenderTab(1)]);
-  const [activeTabId, setActiveTabId] = useState("sender-tab-1");
+  const [tabs, setTabs] = useState<TextSenderTab[]>(() => [createDefaultTextSenderTab()]);
+  const [activeTabId, setActiveTabId] = useState(DEFAULT_TEXT_SENDER_TAB_ID);
   const [mode, setMode] = useState<TextSenderMode>("line");
   const [rates, setRates] = useState<Record<TextSenderMode, number>>(DEFAULT_SENDER_RATES);
   const [runningTab, setRunningTab] = useState<{ id: string; title: string } | null>(null);
@@ -87,30 +90,12 @@ export function GlobalTextSender({
     if (!insertRequest || lastInsertRequestIdRef.current === insertRequest.id) return;
     lastInsertRequestIdRef.current = insertRequest.id;
 
-    const textarea = textareaRef.current;
-    const selectionStart = textarea?.selectionStart ?? activeTab.text.length;
-    const selectionEnd = textarea?.selectionEnd ?? activeTab.text.length;
-    pendingCaretRef.current = selectionStart + insertRequest.text.length;
-    setTabs((currentTabs) =>
-      currentTabs.map((tab) => {
-        if (tab.id !== activeTab.id) return tab;
-        return {
-          ...tab,
-          text: `${tab.text.slice(0, selectionStart)}${insertRequest.text}${tab.text.slice(
-            selectionEnd,
-          )}`,
-        };
-      }),
-    );
+    pendingCaretRef.current = insertRequest.text.length;
+    setTabs((currentTabs) => upsertDefaultTextSenderTab(currentTabs, insertRequest.text));
+    setActiveTabId(DEFAULT_TEXT_SENDER_TAB_ID);
     resetTextSenderFeedback();
     onInsertRequestHandled?.(insertRequest.id);
-  }, [
-    activeTab.id,
-    activeTab.text,
-    insertRequest,
-    onInsertRequestHandled,
-    resetTextSenderFeedback,
-  ]);
+  }, [insertRequest, onInsertRequestHandled, resetTextSenderFeedback]);
 
   useEffect(() => {
     const caretPosition = pendingCaretRef.current;
@@ -118,7 +103,7 @@ export function GlobalTextSender({
     textareaRef.current.focus();
     textareaRef.current.setSelectionRange(caretPosition, caretPosition);
     pendingCaretRef.current = null;
-  }, [activeTab.text]);
+  }, [activeTab.id, activeTab.text]);
 
   const handleAddTab = () => {
     if (isRunning) return;
@@ -131,7 +116,7 @@ export function GlobalTextSender({
   };
 
   const handleCloseTab = (tabId: string) => {
-    if (isRunning || tabs.length === 1) return;
+    if (isRunning || tabId === DEFAULT_TEXT_SENDER_TAB_ID || tabs.length === 1) return;
     const closedIndex = tabs.findIndex((tab) => tab.id === tabId);
     if (closedIndex < 0) return;
 
@@ -329,6 +314,7 @@ export function GlobalTextSender({
                   role="tab"
                   id={`shell-sender-tab-${tab.id}`}
                   className="shell-text-sender-tab-button"
+                  title={tab.title}
                   aria-selected={isActive}
                   aria-controls={`shell-sender-editor-${tab.id}`}
                   onClick={() => {
@@ -338,7 +324,7 @@ export function GlobalTextSender({
                 >
                   {tab.title}
                 </button>
-                {tabs.length > 1 && (
+                {tab.id !== DEFAULT_TEXT_SENDER_TAB_ID && (
                   <button
                     type="button"
                     className="shell-text-sender-tab-close"

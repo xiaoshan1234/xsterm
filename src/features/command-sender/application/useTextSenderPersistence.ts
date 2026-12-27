@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import type { TextSenderTab } from "../viewModels/textSenderViewModel";
+import {
+  DEFAULT_TEXT_SENDER_TAB_ID,
+  ensureDefaultTextSenderTab,
+  type TextSenderTab,
+} from "../viewModels/textSenderViewModel";
 import {
   textSenderRepository,
   type TextSenderRepository,
@@ -58,10 +62,18 @@ export function useTextSenderPersistence({
       try {
         const savedState = await repository.load();
         if (isCancelled) return;
-        latestStateRef.current = savedState;
+        const tabs = ensureDefaultTextSenderTab(savedState.tabs);
+        const activeTabId =
+          tabs.find((tab) => tab.id === savedState.activeTabId)?.id ?? DEFAULT_TEXT_SENDER_TAB_ID;
+        const hydratedState: TextSenderState = {
+          ...savedState,
+          tabs,
+          activeTabId,
+        };
+        latestStateRef.current = hydratedState;
         isHydratedRef.current = true;
-        setTabs(savedState.tabs);
-        setActiveTabId(savedState.activeTabId);
+        setTabs(hydratedState.tabs);
+        setActiveTabId(hydratedState.activeTabId);
       } catch (cause) {
         if (!isCancelled) {
           const message = cause instanceof Error ? cause.message : String(cause);
