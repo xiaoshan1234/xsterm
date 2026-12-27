@@ -1,5 +1,6 @@
 .pane-init-card {
-  --pane-init-card-item-height: 60px;
+  --pane-init-card-item-height: 56px;
+  --pane-init-card-list-gap: 4px;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -24,14 +25,14 @@
   align-items: stretch;
   gap: 16px;
   width: 100%;
-  max-width: 600px;
+  max-width: 520px;
   max-height: 100%;
   min-height: 0;
   padding: var(--pane-init-card-inner-padding);
   overflow: hidden;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
-  background: var(--canvas-soft);
+  background: var(--surface-card);
 }
 
 .pane-init-card-heading {
@@ -65,14 +66,23 @@
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;
+  gap: var(--pane-init-card-list-gap);
   min-height: 0;
   /* Five fixed rows fit before the list starts scrolling. */
-  max-height: calc(var(--pane-init-card-item-height) * 5);
+  max-height: calc(var(--pane-init-card-item-height) * 5 + var(--pane-init-card-list-gap) * 4);
   margin: 0;
-  padding: 0;
+  padding: 0 4px 0 0;
   overflow-y: auto;
   scrollbar-gutter: stable;
   list-style: none;
+}
+
+.pane-init-card-terminal-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.pane-init-card-terminal-list::-webkit-scrollbar-button {
+  display: none;
 }
 
 .pane-init-card-terminal-list > li {
@@ -86,12 +96,11 @@
   align-items: center;
   width: 100%;
   height: var(--pane-init-card-item-height);
-  padding: var(--space-sm);
+  padding: 0 var(--space-sm);
   overflow: hidden;
   border: 0;
-  border-top: 1px solid var(--hairline-soft);
-  border-radius: 0;
-  background: transparent;
+  border-radius: var(--radius-md);
+  background: var(--canvas-soft);
   color: var(--body);
   cursor: pointer;
   text-align: left;
@@ -99,10 +108,6 @@
     background 0.15s,
     border-color 0.15s,
     color 0.15s;
-}
-
-.pane-init-card-terminal-list > li:first-child .pane-init-card-terminal {
-  border-top-color: transparent;
 }
 
 .pane-init-card-terminal:hover:not(:disabled) {
@@ -165,12 +170,14 @@
 }
 
 .pane-init-card-terminal-kind {
-  padding: 0;
+  padding: 3px 7px;
   border: 0;
-  background: transparent;
+  border-radius: var(--radius-pill);
+  background: var(--surface-card);
   color: var(--muted);
   font-size: 10px;
   font-weight: 500;
+  line-height: 1;
   letter-spacing: 0.04em;
 }
 
@@ -180,6 +187,8 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-lg) var(--space-base);
+  border-radius: var(--radius-md);
+  background: var(--canvas-soft);
   color: var(--muted);
   font-size: 13px;
   text-align: center;
@@ -189,7 +198,7 @@
   flex: 0 0 auto;
   margin: 0 calc(var(--pane-init-card-inner-padding) * -1)
     calc(var(--pane-init-card-inner-padding) * -1);
-  border-top: 1px solid var(--hairline-soft);
+  border-top: 1px solid var(--hairline);
 }
 
 .pane-init-card-footer .btn--secondary.pane-init-card-create {
