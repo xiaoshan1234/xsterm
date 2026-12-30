@@ -139,9 +139,14 @@ describe("FindPanel", () => {
     expect(screen.getByText("first context")).toBeTruthy();
     expect(within(resultButtons[0]).getByText("needle")).toBeTruthy();
 
-    fireEvent.click(resultButtons[1]);
+    await act(async () => {
+      fireEvent.click(resultButtons[1]);
+    });
     expect(onSelectResult).toHaveBeenCalledWith(1);
-    expect(resultButtons[1].getAttribute("aria-current")).toBe("true");
+    const updatedResultButtons = within(
+      screen.getByRole("list", { name: "Search results" }),
+    ).getAllByRole("button");
+    expect(updatedResultButtons[1].getAttribute("aria-current")).toBe("true");
 
     fireEvent.click(screen.getByRole("button", { name: "Next match" }));
     expect(onSearch).toHaveBeenLastCalledWith("needle", 1);

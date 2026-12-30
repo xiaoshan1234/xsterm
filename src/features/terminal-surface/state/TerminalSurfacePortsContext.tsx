@@ -3,7 +3,13 @@ import type { TerminalId } from "../../../models";
 import type { KeyChord } from "../../../shared/keyboard";
 
 export type TerminalKeyActionId =
-  "terminal.copy" | "terminal.paste" | "terminal.selectAll" | "terminal.clear";
+  | "terminal.copy"
+  | "terminal.paste"
+  | "terminal.selectAll"
+  | "terminal.clear"
+  | "bookmark.toggle"
+  | "bookmark.next"
+  | "bookmark.prev";
 
 export interface TerminalSurfaceTmuxError {
   reason?: string;
@@ -37,14 +43,14 @@ export interface TerminalSurfacePorts {
     scroll: (terminalId: TerminalId, delta: number) => Promise<void>;
     refresh: (terminalId: TerminalId) => Promise<void>;
     getText: (terminalId: TerminalId) => Promise<string>;
+    getLines: (terminalId: TerminalId) => Promise<string[]>;
   };
   clipboard: {
-    readImages: (event: ClipboardEvent) => Promise<File[]>;
+    readImages: (event?: ClipboardEvent) => Promise<File[]>;
     readText: () => Promise<string>;
     writeText: (text: string) => Promise<void>;
   };
   tmux: {
-    capturePane: (terminalId: TerminalId, lines: number) => Promise<string>;
     getControllerError: (controllerId: number) => TerminalSurfaceTmuxError | undefined;
     retryController: (controllerId: number) => Promise<void>;
     dismissControllerError: (controllerId: number) => void;

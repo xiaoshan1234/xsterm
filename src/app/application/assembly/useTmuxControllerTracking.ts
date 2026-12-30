@@ -14,7 +14,6 @@ import {
   type TerminalDisplayConfig,
 } from "../../../features/terminal";
 import { removeControllerFromWorkspaces } from "../../../features/workspace";
-import { clearTerminalOutput } from "../../../features/terminal-surface";
 import { type UseSessionLifecycleDeps } from "./terminalLifecycleTypes";
 import { createInitialTerminalProperties } from "./useTerminalActions.helpers";
 
@@ -152,7 +151,6 @@ export function useTmuxControllerTracking({
         setWorkspaces((previous) => removeControllerFromWorkspaces(previous, deadIds));
         for (const terminalId of deadIds) {
           establishingTerminalsRef.current.delete(terminalId);
-          clearTerminalOutput(terminalId);
         }
       }
       tmuxControllerConfigsRef.current.delete(controllerId);

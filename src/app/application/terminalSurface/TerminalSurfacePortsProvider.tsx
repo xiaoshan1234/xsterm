@@ -77,7 +77,6 @@ export function RuntimeTerminalSurfacePortsProvider({ children }: { children: Re
       vt: vtDisplayActions,
       clipboard: terminalClipboard,
       tmux: {
-        capturePane: tmuxControllerActions.capturePane,
         getControllerError: (controllerId) => tmuxControllerErrors.get(controllerId),
         retryController: async (controllerId) => {
           const error = tmuxControllerErrors.get(controllerId);

@@ -81,19 +81,14 @@ describe("tmuxCommands", () => {
     });
   });
 
-  it("uses backend xstermTerminalId for pane capture and kill", async () => {
+  it("uses backend xstermTerminalId for pane kill", async () => {
     const { calls, invokeFunction } = createInvokeSpy();
     const client = createTmuxCommandClient(invokeFunction);
     const terminalHandle = toBackendTerminalHandle(8);
 
-    await client.captureTmuxPane(terminalHandle, 200);
     await client.killTmuxPane(terminalHandle);
 
     expect(calls).toEqual([
-      {
-        command: "capture_tmux_pane",
-        args: { xstermTerminalId: terminalHandle, lines: 200 },
-      },
       {
         command: "kill_tmux_pane",
         args: { xstermTerminalId: terminalHandle },

@@ -10,7 +10,6 @@ import {
   withRecomputedSessionIds,
   type Workspace,
 } from "../../../features/workspace";
-import { clearTerminalOutput } from "../../../features/terminal-surface";
 import { buildFrontendTerminal, dispatchByType } from "./useTerminalActions.helpers";
 
 interface UseTerminalReconnectActionOptions {
@@ -82,8 +81,6 @@ export function useTerminalReconnectAction({
         await terminalSessionActions.closeTerminal(terminalId);
       } catch (error) {
         console.error("Failed to close old terminal backend during reconnect:", error);
-      } finally {
-        clearTerminalOutput(terminalId);
       }
       return newTerminal;
     },

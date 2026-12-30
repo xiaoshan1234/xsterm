@@ -165,7 +165,7 @@ export function useKeybindingDispatcher({
 
 function isEditableTargetOutsideTerminal(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
-  if (target.closest(".xterm")) return false;
+  if (target.closest(".terminal-host")) return false;
   return target.closest("input, textarea, [contenteditable='true']") !== null;
 }
 

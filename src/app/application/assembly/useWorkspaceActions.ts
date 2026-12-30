@@ -8,7 +8,6 @@ import {
 } from "../../../models";
 import type { Terminal } from "../../../features/terminal";
 import type { Workspace } from "../../../features/workspace";
-import { clearTerminalOutput } from "../../../features/terminal-surface";
 
 interface UseWorkspaceActionsDeps {
   workspacesRef: React.MutableRefObject<Workspace[]>;
@@ -119,7 +118,6 @@ export function useWorkspaceActions(deps: UseWorkspaceActionsDeps) {
         idsToClose.forEach((terminalId) => {
           closeTerminal(terminalId).catch((e) => console.error("Failed to close terminal:", e));
           establishingTerminalsRef.current.delete(terminalId);
-          clearTerminalOutput(terminalId);
         });
         setTerminals((prev) => prev.filter((s) => !idsToClose.has(s.id)));
       }

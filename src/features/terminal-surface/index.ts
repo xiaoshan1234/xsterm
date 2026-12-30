@@ -1,12 +1,6 @@
-export { default as Terminal, type TerminalRef } from "./ui/Terminal";
+export { default as Terminal, type TerminalProps, type TerminalRef } from "./ui/Terminal";
 export { TerminalPropertiesDialog } from "./ui/TerminalPropertiesDialog";
 export { TmuxControllerErrorBanner } from "./ui/TmuxControllerErrorBanner";
-export {
-  appendTerminalOutput,
-  clearTerminalOutput,
-  getTerminalOutput,
-  hasSessionOutput,
-} from "./application/terminalOutputBuffer";
 export { vtDisplayActions } from "./infrastructure/vtDisplay";
 export {
   TerminalSurfacePortsProvider,
@@ -24,4 +18,4 @@ export type {
   TerminalSearchContextLine,
   TerminalSearchMatch,
   TerminalSearchResult,
-} from "./ui/terminalSearch";
+} from "./application/terminalSearch";

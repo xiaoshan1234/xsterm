@@ -36,8 +36,11 @@ function collectImagesFromClipboardData(
  * First tries the browser's clipboardData API, then falls back to Tauri.
  * Returns an empty array if no images are found.
  */
-export async function getClipboardImages(e: ClipboardEvent): Promise<File[]> {
-  const imageItems = collectImagesFromClipboardData(e.clipboardData?.items, e.clipboardData?.files);
+export async function getClipboardImages(e?: ClipboardEvent): Promise<File[]> {
+  const imageItems = collectImagesFromClipboardData(
+    e?.clipboardData?.items,
+    e?.clipboardData?.files,
+  );
 
   if (imageItems.length > 0) {
     return imageItems;
@@ -50,8 +53,9 @@ export async function getClipboardImages(e: ClipboardEvent): Promise<File[]> {
       const file = await encodeClipboardImage(img);
       return file ? [file] : [];
     }
-  } catch (err) {
-    console.error("[xsterm] Failed to read image from clipboard:", err);
+  } catch {
+    // An empty or text-only clipboard has no image reader payload; callers
+    // treat an empty array as a no-op.
   }
 
   return [];

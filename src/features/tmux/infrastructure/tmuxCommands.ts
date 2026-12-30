@@ -22,7 +22,6 @@ export interface TmuxCommandClient {
     direction: SplitDirection,
   ): Promise<TerminalInfoDto>;
   killTmuxPane(terminalId: number): Promise<void>;
-  captureTmuxPane(terminalId: number, lines: number): Promise<string>;
   createTmuxWindow(controllerId: number, name?: string): Promise<TerminalInfoDto>;
   killTmuxWindow(windowId: number): Promise<void>;
   renameTmuxWindow(windowId: number, name: string): Promise<void>;
@@ -76,13 +75,6 @@ export function createTmuxCommandClient(
     async killTmuxPane(terminalId: number): Promise<void> {
       await invokeFunction<void>("kill_tmux_pane", {
         xstermTerminalId: toBackendTerminalHandle(terminalId),
-      });
-    },
-
-    async captureTmuxPane(terminalId: number, lines: number): Promise<string> {
-      return invokeFunction<string>("capture_tmux_pane", {
-        xstermTerminalId: toBackendTerminalHandle(terminalId),
-        lines,
       });
     },
 

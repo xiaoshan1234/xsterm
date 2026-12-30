@@ -7,7 +7,6 @@ import {
   getUniqueWindowName,
   withRecomputedSessionIds,
 } from "../../../features/workspace";
-import { clearTerminalOutput } from "../../../features/terminal-surface";
 
 interface UseWindowLifecycleActionsOptions {
   workspacesRef: React.MutableRefObject<Workspace[]>;
@@ -83,7 +82,6 @@ export function useWindowLifecycleActions({
           );
         }
         establishingTerminalsRef.current.delete(terminalId);
-        clearTerminalOutput(terminalId);
       });
       if (terminalIdsToClose.size > 0) {
         setTerminals((previous) =>

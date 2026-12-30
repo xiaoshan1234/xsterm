@@ -32,13 +32,21 @@ export function FindPanel({ terminalId, query, onQueryChange }: FindPanelProps) 
     }
 
     setResult(null);
+    let cancelled = false;
     const timer = window.setTimeout(
       () => {
-        setResult(search(terminalId, query, 0) ?? EMPTY_SEARCH_RESULT);
+        void Promise.resolve(search(terminalId, query, 0)).then((nextResult) => {
+          if (!cancelled) {
+            setResult(nextResult ?? EMPTY_SEARCH_RESULT);
+          }
+        });
       },
       restoreImmediatelyRef.current ? 0 : 120,
     );
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [clearSearch, isTuiMode, query, search, terminalId]);
 
   useEffect(() => {
@@ -54,7 +62,9 @@ export function FindPanel({ terminalId, query, onQueryChange }: FindPanelProps) 
   const move = useCallback(
     (direction: 1 | -1) => {
       if (terminalId === undefined || !query || isTuiMode) return;
-      setResult(search(terminalId, query, direction) ?? EMPTY_SEARCH_RESULT);
+      void Promise.resolve(search(terminalId, query, direction)).then((nextResult) => {
+        setResult(nextResult ?? EMPTY_SEARCH_RESULT);
+      });
     },
     [isTuiMode, query, search, terminalId],
   );
@@ -62,7 +72,9 @@ export function FindPanel({ terminalId, query, onQueryChange }: FindPanelProps) 
   const selectResult = useCallback(
     (index: number) => {
       if (terminalId === undefined) return;
-      setResult(selectSearchResult(terminalId, index) ?? EMPTY_SEARCH_RESULT);
+      void Promise.resolve(selectSearchResult(terminalId, index)).then((nextResult) => {
+        setResult(nextResult ?? EMPTY_SEARCH_RESULT);
+      });
     },
     [selectSearchResult, terminalId],
   );

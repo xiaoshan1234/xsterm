@@ -8,7 +8,7 @@ import { computeTmuxWindowSize, type WindowSize } from "../../features/workspace
 /**
  * Keep tmux window sizes in sync with the xsterm pane tree.
  *
- * Each leaf reports its fitted xterm dimensions. The root window size is the
+ * Each leaf reports its fitted terminal dimensions. The root window size is the
  * bounding box of those leaves (sum along split axes, max across the other
  * axis). Sending `refresh-client -C` then lets tmux resize the attached window
  * instead of being stuck at the control client's spawn-time PTY size.

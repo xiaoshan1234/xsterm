@@ -1,6 +1,5 @@
 import type { Terminal } from "../../../features/terminal";
 import type { TerminalId } from "../../../models";
-import { clearTerminalOutput } from "../../terminal-surface";
 
 interface RollbackDeps {
   closeTerminal: (terminalId: TerminalId) => Promise<void>;
@@ -15,8 +14,7 @@ interface RollbackDeps {
  * to undo partially-created terminals when a snapshot fails to reconstruct.
  *
  * Closes every terminal in `configIdToSession` (best effort), then prunes them
- * from `establishingTerminalsRef`, clears their output buffers, and removes
- * them from `terminals`.
+ * from `establishingTerminalsRef` and removes them from `terminals`.
  */
 export function createRollback({
   closeTerminal,
@@ -36,7 +34,6 @@ export function createRollback({
     );
     for (const id of idsToClose) {
       establishingTerminalsRef.current.delete(id);
-      clearTerminalOutput(id);
     }
     if (idsToClose.size > 0) {
       setTerminals((prev) => prev.filter((s) => !idsToClose.has(s.id)));

@@ -8,7 +8,6 @@ import {
   removePaneFromTree,
   withRecomputedSessionIds,
 } from "../../../features/workspace";
-import { clearTerminalOutput } from "../../../features/terminal-surface";
 
 interface UsePaneTreeActionsOptions {
   workspacesRef: MutableRefObject<Workspace[]>;
@@ -41,7 +40,6 @@ export function usePaneTreeActions({
         } finally {
           establishingTerminalsRef.current.delete(terminalId);
         }
-        clearTerminalOutput(terminalId);
         setTerminals((previous) => previous.filter((terminal) => terminal.id !== terminalId));
       }
 

@@ -189,6 +189,31 @@ impl EmulatorState {
         output
     }
 
+    fn lines(&self) -> Vec<String> {
+        let grid = self.terminal.grid();
+        let columns = grid.columns();
+        let mut lines = Vec::new();
+        for line_index in grid.topmost_line().0..=grid.bottommost_line().0 {
+            let row = &grid[Line(line_index)];
+            let mut text = String::new();
+            for column in 0..columns {
+                let cell = &row[Column(column)];
+                if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
+                    continue;
+                }
+                text.push(cell.c);
+                if let Some(zerowidth) = cell.zerowidth() {
+                    text.extend(zerowidth);
+                }
+            }
+            lines.push(text.trim_end_matches(' ').to_string());
+        }
+        while lines.last().is_some_and(String::is_empty) {
+            lines.pop();
+        }
+        lines
+    }
+
     fn encode_snapshot(&self) -> Vec<u8> {
         let content = self.terminal.renderable_content();
         let grid = self.terminal.grid();
@@ -356,6 +381,17 @@ impl TerminalVtRegistry {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .all_text();
         Ok(text)
+    }
+
+    /// Return physical grid lines for session-wide search.
+    pub(crate) fn lines(&self, terminal_id: u32) -> Result<Vec<String>, String> {
+        let session = self.get_or_create(terminal_id);
+        let lines = session
+            .emulator
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .lines();
+        Ok(lines)
     }
 
     /// Send the current screen to the subscribed frontend without changing it.
@@ -534,5 +570,21 @@ mod tests {
         assert!(text.contains("line-29"));
         assert!(text.contains("wrapped "));
         assert!(!text.contains("wrapped \n"));
+    }
+
+    #[test]
+    fn physical_lines_include_scrollback_for_search() {
+        let registry = TerminalVtRegistry::default();
+        let mut bytes = Vec::new();
+        for line in 0..30 {
+            bytes.extend_from_slice(format!("line-{line}\r\n").as_bytes());
+        }
+
+        registry.feed(1, &bytes).expect("feed scrollback");
+        let lines = registry.lines(1).expect("read session lines");
+
+        assert_eq!(lines.len(), 30);
+        assert_eq!(lines[0], "line-0");
+        assert_eq!(lines[29], "line-29");
     }
 }

@@ -33,8 +33,4 @@ export const tmuxControllerActions = {
   async resizeWindow(controllerId: number, cols: number, rows: number): Promise<void> {
     await tmuxCommands.resizeTmuxWindow(controllerId, cols, rows);
   },
-
-  async capturePane(terminalId: number, lines: number): Promise<string> {
-    return tmuxCommands.captureTmuxPane(terminalId, lines);
-  },
 };

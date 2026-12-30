@@ -8,14 +8,17 @@ import {
   type ReactNode,
 } from "react";
 import type { TerminalId } from "../../../models";
-import type { TerminalSearchResult } from "../ui/terminalSearch";
+import type { TerminalSearchResult } from "../application/terminalSearch";
 
 export interface TerminalViewportController {
   getTopLine: () => number;
   scrollToLine: (line: number) => void;
   scrollToBookmark: (target: { line: number; text: string }) => void;
-  search: (query: string, direction: 1 | -1 | 0) => TerminalSearchResult;
-  selectSearchResult: (index: number) => TerminalSearchResult;
+  search: (
+    query: string,
+    direction: 1 | -1 | 0,
+  ) => TerminalSearchResult | Promise<TerminalSearchResult>;
+  selectSearchResult: (index: number) => TerminalSearchResult | Promise<TerminalSearchResult>;
   clearSearch: () => void;
   replaceInput: (currentText: string, command: string) => boolean;
 }
@@ -29,8 +32,11 @@ interface TerminalViewportContextValue {
     terminalId: TerminalId,
     query: string,
     direction: 1 | -1 | 0,
-  ) => TerminalSearchResult | undefined;
-  selectSearchResult: (terminalId: TerminalId, index: number) => TerminalSearchResult | undefined;
+  ) => Promise<TerminalSearchResult | undefined>;
+  selectSearchResult: (
+    terminalId: TerminalId,
+    index: number,
+  ) => Promise<TerminalSearchResult | undefined>;
   clearSearch: (terminalId: TerminalId) => void;
   replaceInput: (terminalId: TerminalId, currentText: string, command: string) => boolean;
   reportAlternateScreen: (terminalId: TerminalId, isAlternate: boolean) => void;
@@ -73,11 +79,11 @@ export function TerminalViewportProvider({ children }: { children: ReactNode }) 
   );
 
   const search = useCallback((terminalId: TerminalId, query: string, direction: 1 | -1 | 0) => {
-    return controllersRef.current.get(terminalId)?.search(query, direction);
+    return Promise.resolve(controllersRef.current.get(terminalId)?.search(query, direction));
   }, []);
 
   const selectSearchResult = useCallback((terminalId: TerminalId, index: number) => {
-    return controllersRef.current.get(terminalId)?.selectSearchResult(index);
+    return Promise.resolve(controllersRef.current.get(terminalId)?.selectSearchResult(index));
   }, []);
 
   const clearSearch = useCallback((terminalId: TerminalId) => {

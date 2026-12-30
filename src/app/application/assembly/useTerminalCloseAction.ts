@@ -9,7 +9,6 @@ import {
   removeSessionAndCollapse,
   withRecomputedSessionIds,
 } from "../../../features/workspace";
-import { clearTerminalOutput } from "../../../features/terminal-surface";
 
 interface UseTerminalCloseActionOptions {
   setTerminals: Dispatch<SetStateAction<Terminal[]>>;
@@ -27,7 +26,6 @@ export function useTerminalCloseAction({
       } catch (error) {
         console.error("Failed to close terminal backend:", error);
       } finally {
-        clearTerminalOutput(terminalId);
         setTerminals((previous) => previous.filter((terminal) => terminal.id !== terminalId));
         setWorkspaces((previous) =>
           previous.map((workspace) =>

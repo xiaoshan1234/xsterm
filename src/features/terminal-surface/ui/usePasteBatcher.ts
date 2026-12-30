@@ -7,9 +7,8 @@ import { convertLineEndings } from "./textTransform";
 /**
  * Bracketed-paste mode wrap markers. Sent to the PTY before / after a paste
  * payload when the receiving program (vim, fzf, less, …) has opted in via
- * DEC private mode 2004. xterm.js tracks that opt-in state internally
- * (`terminal.modes.bracketedPasteMode`); we read it from the terminal in
- * `Terminal.tsx` and pass it to `enqueuePaste`.
+ * DEC private mode 2004. The Rust VT snapshot exposes that opt-in state in
+ * `modeBits`; `RustVtTerminal` reads it and passes it to `enqueuePaste`.
  */
 export const BRACKETED_PASTE_START = "\x1b[200~";
 export const BRACKETED_PASTE_END = "\x1b[201~";
@@ -95,10 +94,9 @@ export function appendToPasteQueue(
  * dedicated writer thread. So a single IPC call is the right shape here:
  * no rAF batching, no chunked drains, no JS-side state machine.
  *
- * `bracketedPasteMode` is read from `terminal.modes.bracketedPasteMode` at
- * the call site (`Terminal.tsx`) and forwarded here. xterm.js tracks the
- * DEC private mode 2004 state automatically when the running program sends
- * `\x1b[?2004h` / `\x1b[?2004l`, so we don't need to parse it ourselves.
+ * `bracketedPasteMode` is derived from the Rust VT frame mode bits at the
+ * call site and forwarded here. Alacritty tracks DEC private mode 2004 when
+ * the running program sends `\x1b[?2004h` / `\x1b[?2004l`.
  *
  * **Ordering guarantee** (mirrors oxideterm's `encodedInputQueueRef`):
  * every `enqueuePaste` call appends to `inputQueueRef.current` instead of

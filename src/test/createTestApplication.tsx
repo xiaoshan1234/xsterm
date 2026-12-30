@@ -202,7 +202,6 @@ export function createTestApplication(options: CreateTestApplicationOptions = {}
       writeText: async () => undefined,
     },
     tmux: {
-      capturePane: async () => "",
       getControllerError: () => undefined,
       retryController: async () => undefined,
       dismissControllerError: () => undefined,

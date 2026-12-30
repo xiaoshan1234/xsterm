@@ -158,6 +158,15 @@ pub fn get_vt_display_text(
     state.all_text(terminal_id)
 }
 
+/// Return physical grid lines for session-wide search.
+#[tauri::command]
+pub fn get_vt_display_lines(
+    terminal_id: u32,
+    state: State<'_, Arc<TerminalVtRegistry>>,
+) -> Result<Vec<String>, String> {
+    state.lines(terminal_id)
+}
+
 /// Resize the PTY of an existing session.
 #[tauri::command]
 pub async fn resize_terminal(

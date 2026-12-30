@@ -4,9 +4,9 @@
  * The gutter is `position: absolute` and anchored to the terminal wrapper.
  * Keeping it inside the terminal content region prevents it from spilling
  * over the Window tab bar or other pane chrome. terminal-host reserves a
- * `padding-left: 48px` gutter so the xterm mount never slides under it. Line
- * numbers are positioned from the gutter's top, which coincides with
- * .xterm-screen's top in the flex column layout above this component.
+ * `padding-left: 48px` gutter so the terminal viewport never slides under it.
+ * Line numbers are positioned from the gutter top, which coincides with the
+ * terminal viewport top.
  */
 .terminal-host {
   display: flex;
@@ -15,7 +15,7 @@
   height: 100%;
   min-width: 0;
   min-height: 0;
-  /* Reserve space for the absolutely-positioned gutter so xterm never
+  /* Reserve space for the absolutely-positioned gutter so the viewport never
    * slides under it. See .terminal-gutter-overlay for why. */
   padding-left: 48px;
 }
@@ -37,19 +37,6 @@
   pointer-events: none;
   user-select: none;
   background: var(--canvas);
-}
-
-.terminal-container {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  position: relative;
-}
-
-/* Override xterm's default #000 viewport to match the gutter's --canvas
- * so the two regions read as one continuous surface. */
-.terminal-container .xterm-viewport {
-  background-color: var(--canvas);
 }
 
 .terminal-gutter-overlay .terminal-gutter-row {

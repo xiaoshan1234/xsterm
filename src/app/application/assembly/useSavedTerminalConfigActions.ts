@@ -22,7 +22,6 @@ import {
   type Window,
   type Workspace,
 } from "../../../features/workspace";
-import { clearTerminalOutput } from "../../../features/terminal-surface";
 
 interface UseSavedTerminalConfigActionsOptions {
   savedConfigs: SavedTerminalConfig[];
@@ -132,7 +131,6 @@ export function useSavedTerminalConfigActions({
       if (!terminal) return;
 
       terminalSessionActions.closeTerminal(terminal.id).catch(console.error);
-      clearTerminalOutput(terminal.id);
       setTerminals((previous) => previous.filter((candidate) => candidate.configId !== configId));
       setWorkspaces((previous) =>
         previous.map((workspace) =>

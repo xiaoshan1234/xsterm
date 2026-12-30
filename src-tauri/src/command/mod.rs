@@ -21,6 +21,7 @@ pub fn all_handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'st
         terminal::resize_terminal,
         tmux::resize_tmux_window,
         terminal::get_vt_display_text,
+        terminal::get_vt_display_lines,
         terminal::close_terminal,
         terminal::list_terminals,
         terminal::upload_image_to_ssh_terminal,
