@@ -9,7 +9,6 @@ export interface TerminalGridSize {
 }
 
 interface CalculateTerminalGridSizeOptions {
-  isWindowActive: boolean;
   sizingMode?: "auto" | "fixed";
   width: number;
   height: number;
@@ -20,7 +19,6 @@ interface CalculateTerminalGridSizeOptions {
 }
 
 export function calculateTerminalGridSize({
-  isWindowActive,
   sizingMode,
   width,
   height,
@@ -36,7 +34,7 @@ export function calculateTerminalGridSize({
     };
   }
 
-  if (!isWindowActive || width <= 0 || height <= 0 || cellWidth <= 0 || cellHeight <= 0) {
+  if (width <= 0 || height <= 0 || cellWidth <= 0 || cellHeight <= 0) {
     return null;
   }
 

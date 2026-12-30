@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { calculateTerminalGridSize } from "./terminalGridSizing";
 
 const baseOptions = {
-  isWindowActive: true,
   sizingMode: "auto" as const,
   width: 800,
   height: 480,
@@ -13,17 +12,6 @@ const baseOptions = {
 };
 
 describe("terminal grid sizing", () => {
-  it("does not resize a terminal while its window tab is hidden", () => {
-    expect(
-      calculateTerminalGridSize({
-        ...baseOptions,
-        isWindowActive: false,
-        width: 0,
-        height: 0,
-      }),
-    ).toBeNull();
-  });
-
   it("does not turn a transient zero-sized viewport into a 2x1 terminal", () => {
     expect(
       calculateTerminalGridSize({
@@ -45,7 +33,6 @@ describe("terminal grid sizing", () => {
     expect(
       calculateTerminalGridSize({
         ...baseOptions,
-        isWindowActive: false,
         width: 0,
         height: 0,
         sizingMode: "fixed",

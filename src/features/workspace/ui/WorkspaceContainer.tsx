@@ -106,27 +106,33 @@ export function WorkspaceContainer({ workspace }: WorkspaceContainerProps) {
           }
         }}
       />
-      {workspace.windows.map((window) => (
-        <div
-          key={window.id}
-          className={`terminal-pane ${window.id === activeWindow?.id ? "terminal-pane--active" : ""}`}
-        >
-          {window.windowType === "init" ? (
-            <InitWindowView workspace={workspace} windowId={window.id} />
-          ) : (
-            <PaneTree
-              workspace={workspace}
-              windowId={window.id}
-              node={window.rootPane}
-              isActive={true}
-              isWindowActive={window.id === activeWindow?.id}
-              activePaneId={window.activePaneId}
-              onActivatePane={handleActivatePane}
-              onUpdateNode={handleUpdateNode}
-            />
-          )}
-        </div>
-      ))}
+      <div className="workspace-window-stack">
+        {workspace.windows.map((window) => {
+          const isWindowActive = window.id === activeWindow?.id;
+          return (
+            <div
+              key={window.id}
+              className={`terminal-pane ${isWindowActive ? "terminal-pane--active" : ""}`}
+              aria-hidden={!isWindowActive}
+            >
+              {window.windowType === "init" ? (
+                <InitWindowView workspace={workspace} windowId={window.id} />
+              ) : (
+                <PaneTree
+                  workspace={workspace}
+                  windowId={window.id}
+                  node={window.rootPane}
+                  isActive={true}
+                  isWindowActive={isWindowActive}
+                  activePaneId={window.activePaneId}
+                  onActivatePane={handleActivatePane}
+                  onUpdateNode={handleUpdateNode}
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
       {renamingWindow && (
         <SaveDialog
           isOpen={true}

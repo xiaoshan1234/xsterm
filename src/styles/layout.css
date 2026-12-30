@@ -51,16 +51,20 @@
 }
 
 .terminal-pane {
-  flex: 1;
+  position: absolute;
+  inset: 0;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  display: none;
+  display: flex;
   flex-direction: column;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .terminal-pane--active {
-  display: flex;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .terminal-pane--active > * {

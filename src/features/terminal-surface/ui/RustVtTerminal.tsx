@@ -1069,7 +1069,6 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
         currentProperties,
       );
       const gridSize = calculateTerminalGridSize({
-        isWindowActive,
         sizingMode: currentProperties.sizingMode,
         width: rect.width,
         height: rect.height,
@@ -1083,6 +1082,10 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       const signature = `${columns}x${rows}`;
       if (lastRequestedGridRef.current !== signature) {
         lastRequestedGridRef.current = signature;
+        // Tmux derives its control-client window size from the fitted leaf
+        // dimensions. Without this report the pane and the Alacritty grid can
+        // settle at different widths, leaving stale cells during TUI repaints.
+        surfacePorts.session.reportSize(terminalId, rows, columns);
         void surfacePorts.session.resize(terminalId, rows, columns).catch((error) => {
           logger.error("rust-vt", "resize", error);
         });
@@ -1115,7 +1118,6 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     properties.lineHeight,
     properties.rows,
     properties.sizingMode,
-    isWindowActive,
     scheduleDraw,
     surfacePorts.session,
     terminalId,
