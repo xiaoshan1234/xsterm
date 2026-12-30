@@ -706,13 +706,18 @@ impl TmuxSession {
     /// off so subsequent captures go straight to the compatible `-J` shape
     /// instead of failing again on every attach.
     async fn capture_alternate_screen(&self, pane: &str, lines: i32) -> String {
+        // While alternate_on is set, tmux's default capture target is the
+        // active TUI screen. Adding `-a` selects the inactive main screen that
+        // the TUI is temporarily covering. Both buffers are needed so quitting
+        // the TUI restores the shell, but swapping them paints the shell into
+        // the alternate buffer and hides the TUI in the main buffer.
         let main = self
-            .capture_pane_raw(pane, Some(lines), false, false)
+            .capture_pane_raw(pane, Some(lines), true, false)
             .await
             .unwrap_or_default();
 
         let alternate = if self.capture_exact_screen.load(Ordering::SeqCst) {
-            match self.capture_pane_raw(pane, None, true, true).await {
+            match self.capture_pane_raw(pane, None, false, true).await {
                 Ok(screen) => screen,
                 Err(error) => {
                     tracing::warn!(
@@ -721,13 +726,13 @@ impl TmuxSession {
                         "tmux exact-screen capture failed; caching fallback to joined capture"
                     );
                     self.capture_exact_screen.store(false, Ordering::SeqCst);
-                    self.capture_pane_raw(pane, None, true, false)
+                    self.capture_pane_raw(pane, None, false, false)
                         .await
                         .unwrap_or_default()
                 }
             }
         } else {
-            self.capture_pane_raw(pane, None, true, false)
+            self.capture_pane_raw(pane, None, false, false)
                 .await
                 .unwrap_or_default()
         };
@@ -773,19 +778,19 @@ impl TmuxSession {
 
     /// Run one `capture-pane` and join the returned rows with `\n`.
     ///
-    /// `alternate` selects tmux's `-a` flag to capture the alternate screen
-    /// (`saved_grid`); without it the main screen (`base.grid`) is captured.
-    /// `lines = None` captures only the visible screen. `exact_screen` selects
-    /// `-N` instead of `-J` for callers that explicitly need that capture
-    /// shape.
+    /// `inactive_screen` selects tmux's `-a` flag. While a pane is on the
+    /// alternate screen, the default capture is the active TUI and `-a` is the
+    /// underlying main screen. `lines = None` captures only the visible screen.
+    /// `exact_screen` selects `-N` instead of `-J` for callers that explicitly
+    /// need that capture shape.
     async fn capture_pane_raw(
         &self,
         pane: &str,
         lines: Option<i32>,
-        alternate: bool,
+        inactive_screen: bool,
         exact_screen: bool,
     ) -> Result<String, String> {
-        let command = capture_pane_command(pane, lines, alternate, exact_screen);
+        let command = capture_pane_command(pane, lines, inactive_screen, exact_screen);
         match &self.host_config {
             TmuxHostConfig::Local => {
                 let output = tokio::process::Command::new("tmux")
@@ -1155,21 +1160,21 @@ fn shell_quote(s: &str) -> String {
 
 /// Build a `capture-pane` command for a single pane.
 ///
-/// `alternate` selects tmux's `-a` flag to capture the alternate screen
-/// (`saved_grid`); without it the main screen (`base.grid`) is captured.
-/// `lines = None` omits `-S` so only the visible screen is captured.
-/// `exact_screen` uses `-N` instead of `-J`; `-J` remains the default because
-/// it preserves trailing cells and avoids a control-mode reply stall observed
-/// with dense full-screen UIs.
+/// `inactive_screen` selects tmux's `-a` flag. While alternate_on is set, tmux
+/// captures the active TUI by default and uses `-a` to access the underlying
+/// main screen. `lines = None` omits `-S` so only the visible screen is
+/// captured. `exact_screen` uses `-N` instead of `-J`; `-J` remains the default
+/// because it preserves trailing cells and avoids a control-mode reply stall
+/// observed with dense full-screen UIs.
 fn capture_pane_command(
     pane: &str,
     lines: Option<i32>,
-    alternate: bool,
+    inactive_screen: bool,
     exact_screen: bool,
 ) -> String {
     let mut command = String::from("capture-pane -p -e");
     command.push_str(if exact_screen { " -N" } else { " -J" });
-    if alternate {
+    if inactive_screen {
         command.push_str(" -a");
     }
     if let Some(lines) = lines {
@@ -1433,10 +1438,13 @@ mod tests {
 
     #[test]
     fn alternate_screen_replay_switches_buffers_in_order() {
-        assert_eq!(
-            alternate_screen_replay("shell\nprompt", "TUI row 1\nTUI row 2"),
-            "shell\nprompt\u{1b}[?1049h\u{1b}[2J\u{1b}[HTUI row 1\nTUI row 2"
-        );
+        let replay = alternate_screen_replay("shell\nprompt", "TUI row 1\nTUI row 2");
+        let (main, alternate) = replay
+            .split_once("\u{1b}[?1049h")
+            .expect("replay must enter the alternate screen");
+
+        assert_eq!(main, "shell\nprompt");
+        assert_eq!(alternate, "\u{1b}[2J\u{1b}[HTUI row 1\nTUI row 2");
     }
 
     #[test]
@@ -1804,6 +1812,13 @@ tmux -L "__SOCKET_NAME__" new-session -d -s "__SESSION_NAME__" \
         assert!(reconnected_capture.contains("\u{1b}[?1049h"));
         assert!(reconnected_capture.contains("\u{1b}[?1003h"));
         assert!(reconnected_capture.contains("\u{1b}[?1006h"));
+        assert!(
+            reconnected_capture
+                .split_once("\u{1b}[?1049h")
+                .map(|(_, alternate)| alternate.contains("XSTERM_FAKE_TUI_READY"))
+                .unwrap_or(false),
+            "the TUI screen must be replayed after switching to the alternate buffer"
+        );
 
         second_session
             .send_keys(&reconnected_pane, b"\x1b[<64;5;5M")
