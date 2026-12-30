@@ -4,7 +4,11 @@ import {
   VT_MODE_MOUSE_REPORT_CLICK,
   VT_MODE_SGR_MOUSE,
 } from "../application/vtDisplayFrame";
-import { encodeTerminalWheelMouseInput, filterTerminalInput } from "./terminalInput";
+import {
+  encodeTerminalMouseInput,
+  encodeTerminalWheelMouseInput,
+  filterTerminalInput,
+} from "./terminalInput";
 
 describe("filterTerminalInput", () => {
   it("preserves xterm device-attributes replies for non-tmux terminals", () => {
@@ -18,6 +22,89 @@ describe("filterTerminalInput", () => {
 
   it("keeps ordinary input combined with a device-attributes reply", () => {
     expect(filterTerminalInput("tmux-pane", "a\x1b[?1;2cb")).toBe("ab");
+  });
+});
+
+describe("encodeTerminalMouseInput", () => {
+  it("encodes SGR button press and release events", () => {
+    expect(
+      encodeTerminalMouseInput({
+        action: "press",
+        button: "left",
+        column: 2,
+        row: 4,
+        modeBits: VT_MODE_MOUSE_MOTION | VT_MODE_SGR_MOUSE,
+      }),
+    ).toBe("\x1b[<0;3;5M");
+    expect(
+      encodeTerminalMouseInput({
+        action: "release",
+        button: "left",
+        column: 2,
+        row: 4,
+        modeBits: VT_MODE_MOUSE_MOTION | VT_MODE_SGR_MOUSE,
+      }),
+    ).toBe("\x1b[<0;3;5m");
+  });
+
+  it("encodes right and middle buttons", () => {
+    const modeBits = VT_MODE_MOUSE_REPORT_CLICK | VT_MODE_SGR_MOUSE;
+    expect(
+      encodeTerminalMouseInput({
+        action: "press",
+        button: "middle",
+        column: 0,
+        row: 0,
+        modeBits,
+      }),
+    ).toBe("\x1b[<1;1;1M");
+    expect(
+      encodeTerminalMouseInput({
+        action: "press",
+        button: "right",
+        column: 0,
+        row: 0,
+        modeBits,
+      }),
+    ).toBe("\x1b[<2;1;1M");
+  });
+
+  it("encodes drag and plain pointer motion", () => {
+    const modeBits = VT_MODE_MOUSE_MOTION | VT_MODE_SGR_MOUSE;
+    expect(
+      encodeTerminalMouseInput({
+        action: "motion",
+        button: "left",
+        column: 1,
+        row: 1,
+        modeBits,
+      }),
+    ).toBe("\x1b[<32;2;2M");
+    expect(
+      encodeTerminalMouseInput({
+        action: "motion",
+        column: 1,
+        row: 1,
+        modeBits,
+      }),
+    ).toBe("\x1b[<35;2;2M");
+  });
+
+  it("uses the legacy release button encoding without SGR", () => {
+    const encoded = encodeTerminalMouseInput({
+      action: "release",
+      button: "left",
+      column: 0,
+      row: 0,
+      modeBits: VT_MODE_MOUSE_REPORT_CLICK,
+    });
+
+    expect(encoded?.slice(0, 3)).toBe("\x1b[M");
+    expect(
+      Array.from(encoded ?? "")
+        .slice(3)
+        .map((character) => character.charCodeAt(0)),
+    ).toEqual([35, 33, 33]);
   });
 });
 

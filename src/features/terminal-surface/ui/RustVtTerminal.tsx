@@ -32,6 +32,9 @@ import {
   VT_MODE_ALT_SCREEN,
   VT_MODE_APP_CURSOR,
   VT_MODE_BRACKETED_PASTE,
+  VT_MODE_MOUSE_DRAG,
+  VT_MODE_MOUSE_MOTION,
+  VT_MODE_MOUSE_REPORTING,
   type VtDisplayFrame,
 } from "../application/vtDisplayFrame";
 import {
@@ -51,7 +54,13 @@ import { useTerminalSurfacePorts } from "../state/TerminalSurfacePortsContext";
 import { useTerminalViewport } from "../state/TerminalViewportContext";
 import { countLines } from "./textTransform";
 import { usePasteBatcher } from "./usePasteBatcher";
-import { encodeTerminalWheelMouseInput, filterTerminalInput } from "./terminalInput";
+import {
+  encodeTerminalMouseInput,
+  encodeTerminalWheelMouseInput,
+  filterTerminalInput,
+  type TerminalMouseButton,
+  type TerminalMouseInput,
+} from "./terminalInput";
 import { calculateTerminalGridSize } from "./terminalGridSizing";
 import {
   calculateTerminalScrollbarLayout,
@@ -122,6 +131,11 @@ interface ScrollbarDragState {
   lastRequestedDisplayOffset: number;
   historySize: number;
   maximumThumbTop: number;
+}
+
+interface ReportedMouseButton {
+  pointerId: number;
+  button: TerminalMouseButton;
 }
 
 interface CellLayout {
@@ -309,6 +323,13 @@ function createFullFrameSelection(
   };
 }
 
+function getTerminalMouseButton(button: number): TerminalMouseButton | null {
+  if (button === 0) return "left";
+  if (button === 1) return "middle";
+  if (button === 2) return "right";
+  return null;
+}
+
 const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTerminal(
   {
     terminalId,
@@ -333,6 +354,8 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
   const frameRef = useRef<VtDisplayFrame | null>(null);
   const scrollbarLayoutRef = useRef<TerminalScrollbarLayout | null>(null);
   const scrollbarDragRef = useRef<ScrollbarDragState | null>(null);
+  const reportedMouseButtonRef = useRef<ReportedMouseButton | null>(null);
+  const lastReportedMouseCellRef = useRef("");
   const lastRevisionRef = useRef(-1);
   const gutterSignatureRef = useRef("");
   const animationFrameRef = useRef<number | null>(null);
@@ -1038,6 +1061,8 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     gutterSignatureRef.current = "";
     lastRequestedGridRef.current = "";
     scrollbarDragRef.current = null;
+    reportedMouseButtonRef.current = null;
+    lastReportedMouseCellRef.current = "";
     selectionRef.current = null;
     isSelectAllRef.current = false;
     isSelectingRef.current = false;
@@ -1430,12 +1455,49 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     [],
   );
 
+  const writeTerminalMouseInput = useCallback(
+    (input: TerminalMouseInput) => {
+      const encoded = encodeTerminalMouseInput(input);
+      if (!encoded || !isConnected) return;
+      void surfacePorts.stream
+        .writeBytes(terminalId, new TextEncoder().encode(encoded))
+        .catch((error) => logger.error("rust-vt", "mouseInput", error));
+    },
+    [isConnected, surfacePorts.stream, terminalId],
+  );
+
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (event.button !== 0) return;
       if ((event.target as HTMLElement | null)?.closest(".terminal-gutter-overlay")) return;
       const point = getSelectionPoint(event.clientX, event.clientY);
       if (!point) return;
+
+      const frame = frameRef.current;
+      const mouseButton = getTerminalMouseButton(event.button);
+      if (frame && mouseButton && (frame.modeBits & VT_MODE_MOUSE_REPORTING) !== 0) {
+        event.preventDefault();
+        onFocus?.();
+        inputRef.current?.focus();
+        reportedMouseButtonRef.current = {
+          pointerId: event.pointerId,
+          button: mouseButton,
+        };
+        lastReportedMouseCellRef.current = `${mouseButton}:${point.column}:${point.row}`;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        writeTerminalMouseInput({
+          action: "press",
+          button: mouseButton,
+          column: point.column,
+          row: point.row,
+          modeBits: frame.modeBits,
+          isShiftKey: event.shiftKey,
+          isAltKey: event.altKey,
+          isControlKey: event.ctrlKey,
+        });
+        return;
+      }
+
+      if (event.button !== 0) return;
       isSelectAllRef.current = false;
       pendingSearchMatchRef.current = null;
       selectionRef.current = { anchor: point, focus: point };
@@ -1445,11 +1507,40 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       event.currentTarget.setPointerCapture(event.pointerId);
       scheduleDraw();
     },
-    [getSelectionPoint, scheduleDraw],
+    [getSelectionPoint, onFocus, scheduleDraw, writeTerminalMouseInput],
   );
 
   const handlePointerMove = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
+      const frame = frameRef.current;
+      const point = getSelectionPoint(event.clientX, event.clientY);
+      const reportedButton = reportedMouseButtonRef.current;
+      if (frame && point) {
+        const hasAnyMotion = (frame.modeBits & VT_MODE_MOUSE_MOTION) !== 0;
+        const canReportMotion =
+          (reportedButton !== null &&
+            (frame.modeBits & (VT_MODE_MOUSE_MOTION | VT_MODE_MOUSE_DRAG)) !== 0) ||
+          (reportedButton === null && hasAnyMotion);
+        if (canReportMotion) {
+          const cellKey = `${reportedButton?.button ?? "none"}:${point.column}:${point.row}:${Number(event.shiftKey)}:${Number(event.altKey)}:${Number(event.ctrlKey)}`;
+          event.preventDefault();
+          if (lastReportedMouseCellRef.current !== cellKey) {
+            lastReportedMouseCellRef.current = cellKey;
+            writeTerminalMouseInput({
+              action: "motion",
+              button: reportedButton?.button,
+              column: point.column,
+              row: point.row,
+              modeBits: frame.modeBits,
+              isShiftKey: event.shiftKey,
+              isAltKey: event.altKey,
+              isControlKey: event.ctrlKey,
+            });
+          }
+          return;
+        }
+      }
+
       const selection = selectionRef.current;
       if (
         !isSelectingRef.current ||
@@ -1458,7 +1549,6 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       ) {
         return;
       }
-      const point = getSelectionPoint(event.clientX, event.clientY);
       if (!point) return;
       if (point.row !== selection.focus.row || point.column !== selection.focus.column) {
         selectionMovedRef.current = true;
@@ -1466,11 +1556,42 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       selectionRef.current = { anchor: selection.anchor, focus: point };
       scheduleDraw();
     },
-    [getSelectionPoint, scheduleDraw],
+    [getSelectionPoint, scheduleDraw, writeTerminalMouseInput],
+  );
+
+  const finishReportedMouseButton = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>): boolean => {
+      const reportedButton = reportedMouseButtonRef.current;
+      if (!reportedButton || reportedButton.pointerId !== event.pointerId) return false;
+
+      const point = getSelectionPoint(event.clientX, event.clientY);
+      const frame = frameRef.current;
+      if (frame && point) {
+        writeTerminalMouseInput({
+          action: "release",
+          button: reportedButton.button,
+          column: point.column,
+          row: point.row,
+          modeBits: frame.modeBits,
+          isShiftKey: event.shiftKey,
+          isAltKey: event.altKey,
+          isControlKey: event.ctrlKey,
+        });
+      }
+      reportedMouseButtonRef.current = null;
+      lastReportedMouseCellRef.current = "";
+      event.preventDefault();
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+      return true;
+    },
+    [getSelectionPoint, writeTerminalMouseInput],
   );
 
   const finishPointerSelection = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (finishReportedMouseButton(event)) return;
       if (!isSelectingRef.current || selectionPointerIdRef.current !== event.pointerId) {
         return;
       }
@@ -1487,11 +1608,12 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       selectionMovedRef.current = false;
       scheduleDraw();
     },
-    [copyCurrentSelection, scheduleDraw],
+    [copyCurrentSelection, finishReportedMouseButton, scheduleDraw],
   );
 
   const cancelPointerSelection = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (finishReportedMouseButton(event)) return;
       if (selectionPointerIdRef.current !== event.pointerId) return;
       if (event.currentTarget.hasPointerCapture(event.pointerId)) {
         event.currentTarget.releasePointerCapture(event.pointerId);
@@ -1502,7 +1624,7 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       selectionPointerIdRef.current = null;
       scheduleDraw();
     },
-    [scheduleDraw],
+    [finishReportedMouseButton, scheduleDraw],
   );
 
   const handleConfirmPaste = useCallback(

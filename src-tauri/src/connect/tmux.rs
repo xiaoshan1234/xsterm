@@ -1654,23 +1654,32 @@ try:
         "\x1b[?1006h"
         "\x1b[2J\x1b[H"
         "XSTERM_FAKE_TUI_READY\r\n"
-        "WHEEL_EVENTS=0"
+        "WHEEL_EVENTS=0\r\n"
+        "SPACE_EVENTS=0\r\n"
+        "CLICK_EVENTS=0"
     )
     sys.stdout.flush()
     wheel_count = 0
     space_count = 0
+    click_count = 0
     while True:
         chunk = os.read(fd, 1024)
         if b"<64;" in chunk or b"<65;" in chunk:
             wheel_count += 1
             sys.stdout.write(
-                f"\x1b[2;1H\x1b[2KWHEEL_EVENTS={wheel_count}\x1b[4;1H"
+                f"\x1b[2;1H\x1b[2KWHEEL_EVENTS={wheel_count}\x1b[6;1H"
             )
             sys.stdout.flush()
         if b" " in chunk:
             space_count += 1
             sys.stdout.write(
-                f"\x1b[3;1H\x1b[2KSPACE_EVENTS={space_count}\x1b[4;1H"
+                f"\x1b[3;1H\x1b[2KSPACE_EVENTS={space_count}\x1b[6;1H"
+            )
+            sys.stdout.flush()
+        if b"<0;" in chunk and b"M" in chunk:
+            click_count += 1
+            sys.stdout.write(
+                f"\x1b[4;1H\x1b[2KCLICK_EVENTS={click_count}\x1b[6;1H"
             )
             sys.stdout.flush()
 except OSError:
@@ -1827,6 +1836,14 @@ tmux -L "__SOCKET_NAME__" new-session -d -s "__SESSION_NAME__" \
         let wheel_capture =
             wait_for_capture(&second_session, &reconnected_pane, "WHEEL_EVENTS=1").await;
         assert!(wheel_capture.contains("WHEEL_EVENTS=1"));
+
+        second_session
+            .send_keys(&reconnected_pane, b"\x1b[<0;5;5M")
+            .await
+            .expect("send mouse click input");
+        let click_capture =
+            wait_for_capture(&second_session, &reconnected_pane, "CLICK_EVENTS=1").await;
+        assert!(click_capture.contains("CLICK_EVENTS=1"));
 
         second_session
             .send_keys(&reconnected_pane, b" ")
