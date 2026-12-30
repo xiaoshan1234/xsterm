@@ -3,6 +3,7 @@
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::connect::output::OutputRouter;
+use crate::connect::registry::TerminalRegistry;
 use crate::connect::vt::TerminalVtRegistry;
 use crate::shared::error::StringError;
 
@@ -40,10 +41,37 @@ impl EventEmitter for TauriEventEmitter {
 
     fn emit_bytes(&self, terminal_id: u32, bytes: Vec<u8>) -> Result<(), String> {
         let vt_registry = self.app.state::<Arc<TerminalVtRegistry>>();
-        if let Err(error) = vt_registry.feed(terminal_id, &bytes) {
-            tracing::warn!(terminal_id, %error, "failed to update Rust VT terminal");
+        let is_display_owner = vt_registry.is_display_owner(terminal_id);
+        match vt_registry.feed(terminal_id, &bytes) {
+            Ok(responses) if is_display_owner && !responses.is_empty() => {
+                let terminal_registry =
+                    Arc::clone(self.app.state::<Arc<TerminalRegistry>>().inner());
+                let should_reply = terminal_registry
+                    .get(terminal_id)
+                    .map(|terminal| terminal.info.tmux_session_id().is_none())
+                    .unwrap_or(false);
+                if should_reply {
+                    tauri::async_runtime::spawn(async move {
+                        for response in responses {
+                            if let Err(error) =
+                                terminal_registry.write(terminal_id, &response).await
+                            {
+                                tracing::warn!(
+                                    terminal_id,
+                                    %error,
+                                    "failed to write Rust VT terminal response"
+                                );
+                            }
+                        }
+                    });
+                }
+            }
+            Ok(_) => {}
+            Err(error) => {
+                tracing::warn!(terminal_id, %error, "failed to update Rust VT terminal");
+            }
         }
-        if vt_registry.is_display_owner(terminal_id) {
+        if is_display_owner {
             return Ok(());
         }
         self.app

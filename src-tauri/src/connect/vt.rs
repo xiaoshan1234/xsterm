@@ -7,7 +7,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use alacritty_terminal::event::VoidListener;
+use alacritty_terminal::event::{Event, EventListener};
 use alacritty_terminal::grid::{Dimensions, Scroll};
 use alacritty_terminal::term::cell::Cell;
 use alacritty_terminal::term::{Config as TermConfig, Term};
@@ -56,9 +56,55 @@ impl Dimensions for TerminalSize {
     }
 }
 
+#[derive(Default)]
+struct PendingVtResponses {
+    pty_writes: Mutex<Vec<Vec<u8>>>,
+}
+
+impl PendingVtResponses {
+    fn take(&self) -> Vec<Vec<u8>> {
+        std::mem::take(
+            &mut *self
+                .pty_writes
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+        )
+    }
+}
+
+#[derive(Clone)]
+struct TerminalEventListener {
+    responses: Arc<PendingVtResponses>,
+}
+
+impl TerminalEventListener {
+    fn new() -> (Self, Arc<PendingVtResponses>) {
+        let responses = Arc::new(PendingVtResponses::default());
+        (
+            Self {
+                responses: Arc::clone(&responses),
+            },
+            responses,
+        )
+    }
+}
+
+impl EventListener for TerminalEventListener {
+    fn send_event(&self, event: Event) {
+        if let Event::PtyWrite(text) = event {
+            self.responses
+                .pty_writes
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .push(text.into_bytes());
+        }
+    }
+}
+
 struct EmulatorState {
     parser: Processor,
-    terminal: Term<VoidListener>,
+    terminal: Term<TerminalEventListener>,
+    responses: Arc<PendingVtResponses>,
     columns: u16,
     rows: u16,
     revision: u64,
@@ -71,19 +117,22 @@ impl EmulatorState {
             scrolling_history: DEFAULT_SCROLLBACK_LINES,
             ..TermConfig::default()
         };
+        let (listener, responses) = TerminalEventListener::new();
 
         Self {
             parser: Processor::new(),
-            terminal: Term::new(config, &size, VoidListener),
+            terminal: Term::new(config, &size, listener),
+            responses,
             columns: size.columns as u16,
             rows: size.screen_lines as u16,
             revision: 0,
         }
     }
 
-    fn advance(&mut self, bytes: &[u8]) {
+    fn advance(&mut self, bytes: &[u8]) -> Vec<Vec<u8>> {
         self.parser.advance(&mut self.terminal, bytes);
         self.revision = self.revision.wrapping_add(1);
+        self.responses.take()
     }
 
     fn resize(&mut self, columns: u16, rows: u16) {
@@ -224,14 +273,15 @@ impl TerminalVtRegistry {
     }
 
     /// Feed raw PTY output into the terminal's authoritative Rust screen.
-    pub(crate) fn feed(&self, terminal_id: u32, bytes: &[u8]) -> Result<(), String> {
+    pub(crate) fn feed(&self, terminal_id: u32, bytes: &[u8]) -> Result<Vec<Vec<u8>>, String> {
         let session = self.get_or_create(terminal_id);
-        session
+        let responses = session
             .emulator
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .advance(bytes);
-        session.publish_snapshot()
+        session.publish_snapshot()?;
+        Ok(responses)
     }
 
     /// Resize the Rust terminal grid after the matching PTY resize succeeds.
@@ -398,5 +448,20 @@ mod tests {
             u32::from_le_bytes(cell[..4].try_into().unwrap()),
             b'v' as u32
         );
+    }
+
+    #[test]
+    fn device_attribute_and_cursor_position_queries_emit_pty_replies() {
+        let registry = TerminalVtRegistry::default();
+
+        let da_replies = registry
+            .feed(1, b"\x1b[c")
+            .expect("feed device attribute query");
+        assert_eq!(da_replies, vec![b"\x1b[?6c".to_vec()]);
+
+        let dsr_replies = registry
+            .feed(1, b"\x1b[6n")
+            .expect("feed device status query");
+        assert_eq!(dsr_replies, vec![b"\x1b[1;1R".to_vec()]);
     }
 }
