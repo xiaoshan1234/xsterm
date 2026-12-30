@@ -6,6 +6,12 @@ const SNAPSHOT_CELL_BYTES = 14;
 export const VT_MODE_ALT_SCREEN = 1 << 12;
 export const VT_MODE_BRACKETED_PASTE = 1 << 4;
 export const VT_MODE_APP_CURSOR = 1 << 1;
+export const VT_MODE_MOUSE_REPORT_CLICK = 1 << 3;
+export const VT_MODE_SGR_MOUSE = 1 << 5;
+export const VT_MODE_MOUSE_MOTION = 1 << 6;
+export const VT_MODE_MOUSE_DRAG = 1 << 13;
+export const VT_MODE_MOUSE_REPORTING =
+  VT_MODE_MOUSE_REPORT_CLICK | VT_MODE_MOUSE_MOTION | VT_MODE_MOUSE_DRAG;
 
 export const VT_CELL_INVERSE = 1 << 0;
 export const VT_CELL_BOLD = 1 << 1;

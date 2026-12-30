@@ -570,11 +570,13 @@ mod tests {
     }
 
     #[test]
-    fn alternate_screen_and_cursor_mode_are_encoded() {
-        let frame = snapshot_after(b"\x1b[?1049h\x1b[?1hvisible");
+    fn alternate_screen_cursor_and_mouse_modes_are_encoded() {
+        let frame = snapshot_after(b"\x1b[?1049h\x1b[?1003h\x1b[?1006h\x1b[?1hvisible");
         let mode_bits = u32::from_le_bytes(frame[14..18].try_into().unwrap());
         assert_ne!(mode_bits & (1 << 12), 0);
         assert_ne!(mode_bits & (1 << 1), 0);
+        assert_ne!(mode_bits & (1 << 6), 0);
+        assert_ne!(mode_bits & (1 << 5), 0);
         let cell = cell_at(&frame, 80, 0, 0);
         assert_eq!(
             u32::from_le_bytes(cell[..4].try_into().unwrap()),

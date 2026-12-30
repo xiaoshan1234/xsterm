@@ -51,7 +51,7 @@ import { useTerminalSurfacePorts } from "../state/TerminalSurfacePortsContext";
 import { useTerminalViewport } from "../state/TerminalViewportContext";
 import { countLines } from "./textTransform";
 import { usePasteBatcher } from "./usePasteBatcher";
-import { filterTerminalInput } from "./terminalInput";
+import { encodeTerminalWheelMouseInput, filterTerminalInput } from "./terminalInput";
 import { calculateTerminalGridSize } from "./terminalGridSizing";
 import {
   calculateTerminalScrollbarLayout,
@@ -1258,13 +1258,55 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     (event: ReactWheelEvent<HTMLDivElement>) => {
       if (event.deltaY === 0) return;
       event.preventDefault();
+
+      const frame = frameRef.current;
+      const viewport = viewportRef.current;
+      if (frame && viewport) {
+        const rect = viewport.getBoundingClientRect();
+        const layout = calculateCellLayout(
+          canvasRef.current?.getContext("2d") ?? null,
+          propertiesRef.current,
+        );
+        const column = Math.min(
+          frame.columns - 1,
+          Math.max(0, Math.floor((event.clientX - rect.left) / layout.cellWidth)),
+        );
+        const row = Math.min(
+          frame.rows - 1,
+          Math.max(0, Math.floor((event.clientY - rect.top) / layout.cellHeight)),
+        );
+        const mouseInput = encodeTerminalWheelMouseInput({
+          direction: event.deltaY < 0 ? "up" : "down",
+          column,
+          row,
+          modeBits: frame.modeBits,
+          isShiftKey: event.shiftKey,
+          isAltKey: event.altKey,
+          isControlKey: event.ctrlKey,
+        });
+        if (mouseInput) {
+          if (isConnected) {
+            void surfacePorts.stream
+              .writeBytes(terminalId, new TextEncoder().encode(mouseInput))
+              .catch((error) => logger.error("rust-vt", "wheelMouseInput", error));
+          }
+          return;
+        }
+      }
+
       const lines = properties.mouseWheelScrollLines ?? 3;
       const delta = event.deltaY < 0 ? lines : -lines;
       void surfacePorts.vt?.scroll(terminalId, delta).catch((error) => {
         logger.error("rust-vt", "scroll", error);
       });
     },
-    [properties.mouseWheelScrollLines, surfacePorts.vt, terminalId],
+    [
+      isConnected,
+      properties.mouseWheelScrollLines,
+      surfacePorts.stream,
+      surfacePorts.vt,
+      terminalId,
+    ],
   );
 
   const handleScrollbarPointerDown = useCallback(
