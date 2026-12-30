@@ -53,6 +53,11 @@ import { countLines } from "./textTransform";
 import { usePasteBatcher } from "./usePasteBatcher";
 import { filterTerminalInput } from "./terminalInput";
 import { calculateTerminalGridSize } from "./terminalGridSizing";
+import {
+  calculateTerminalScrollbarLayout,
+  getDisplayOffsetForScrollbarThumbTop,
+  type TerminalScrollbarLayout,
+} from "./terminalScrollbar";
 import { buildHistoryInputReplacement } from "./historyInputCompletion";
 import {
   consumeTerminalCommandInput,
@@ -102,6 +107,21 @@ const MIN_COMMAND_LENGTH = 1;
 interface PendingCommand {
   command: string;
   timeoutId: number;
+}
+
+interface ScrollbarFrameState {
+  rows: number;
+  historySize: number;
+  displayOffset: number;
+}
+
+interface ScrollbarDragState {
+  pointerId: number;
+  startClientY: number;
+  startDisplayOffset: number;
+  lastRequestedDisplayOffset: number;
+  historySize: number;
+  maximumThumbTop: number;
 }
 
 interface CellLayout {
@@ -307,9 +327,12 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
   const { register: registerViewport, reportAlternateScreen } = useTerminalViewport();
   const gutterOverlayRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
+  const scrollbarTrackRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const frameRef = useRef<VtDisplayFrame | null>(null);
+  const scrollbarLayoutRef = useRef<TerminalScrollbarLayout | null>(null);
+  const scrollbarDragRef = useRef<ScrollbarDragState | null>(null);
   const lastRevisionRef = useRef(-1);
   const gutterSignatureRef = useRef("");
   const animationFrameRef = useRef<number | null>(null);
@@ -336,10 +359,22 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
   const isActiveRef = useRef(isActive);
   const bookmarkSetRef = useRef<Set<number>>(new Set());
   const [isAlternateBufferActive, setIsAlternateBufferActive] = useState(false);
+  const [scrollbarFrame, setScrollbarFrame] = useState<ScrollbarFrameState | null>(null);
+  const [scrollbarTrackHeight, setScrollbarTrackHeight] = useState(0);
   const [pendingPasteText, setPendingPasteText] = useState<string | null>(null);
   const { enqueuePaste } = usePasteBatcher(terminalId);
   const gutterEnabled = properties.gutterEnabled ?? true;
   const gutterVisible = gutterEnabled && !isAlternateBufferActive;
+  const scrollbarLayout =
+    scrollbarFrame && !isAlternateBufferActive
+      ? calculateTerminalScrollbarLayout({
+          rows: scrollbarFrame.rows,
+          historySize: scrollbarFrame.historySize,
+          displayOffset: scrollbarFrame.displayOffset,
+          trackHeight: scrollbarTrackHeight,
+        })
+      : null;
+  scrollbarLayoutRef.current = scrollbarLayout;
 
   themeRef.current = currentTheme;
   propertiesRef.current = properties;
@@ -956,6 +991,17 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
           lastRevisionRef.current = frame.revision;
           frameRef.current = frame;
           setIsAlternateBufferActive((frame.modeBits & VT_MODE_ALT_SCREEN) !== 0);
+          setScrollbarFrame((previous) =>
+            previous?.rows === frame.rows &&
+            previous.historySize === frame.historySize &&
+            previous.displayOffset === frame.displayOffset
+              ? previous
+              : {
+                  rows: frame.rows,
+                  historySize: frame.historySize,
+                  displayOffset: frame.displayOffset,
+                },
+          );
           if (isSelectAllRef.current) {
             selectionRef.current = createFullFrameSelection(frame);
           } else if (pendingSearchMatchRef.current) {
@@ -991,6 +1037,7 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     lastRevisionRef.current = -1;
     gutterSignatureRef.current = "";
     lastRequestedGridRef.current = "";
+    scrollbarDragRef.current = null;
     selectionRef.current = null;
     isSelectAllRef.current = false;
     isSelectingRef.current = false;
@@ -1003,6 +1050,7 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     pendingSearchMatchRef.current = null;
     isReconnectingRef.current = false;
     setIsAlternateBufferActive(false);
+    setScrollbarFrame(null);
   }, [clearPendingCommands, terminalId]);
 
   useEffect(() => {
@@ -1011,6 +1059,10 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
 
     const measureAndResize = () => {
       const rect = viewport.getBoundingClientRect();
+      const nextTrackHeight = Math.max(0, rect.height);
+      setScrollbarTrackHeight((previous) =>
+        previous === nextTrackHeight ? previous : nextTrackHeight,
+      );
       const currentProperties = propertiesRef.current;
       const layout = calculateCellLayout(
         canvasRef.current?.getContext("2d") ?? null,
@@ -1215,6 +1267,78 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     [properties.mouseWheelScrollLines, surfacePorts.vt, terminalId],
   );
 
+  const handleScrollbarPointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (event.button !== 0) return;
+      const frame = frameRef.current;
+      const track = scrollbarTrackRef.current;
+      const layout = scrollbarLayoutRef.current;
+      if (!frame || !track || !layout) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      const isThumb = (event.target as Element | null)?.closest(".rust-vt-scrollbar-thumb");
+      const targetDisplayOffset = isThumb
+        ? layout.displayOffset
+        : getDisplayOffsetForScrollbarThumbTop(
+            event.clientY - track.getBoundingClientRect().top - layout.thumbHeight / 2,
+            layout,
+          );
+      scrollbarDragRef.current = {
+        pointerId: event.pointerId,
+        startClientY: event.clientY,
+        startDisplayOffset: targetDisplayOffset,
+        lastRequestedDisplayOffset: targetDisplayOffset,
+        historySize: layout.historySize,
+        maximumThumbTop: layout.maximumThumbTop,
+      };
+      track.setPointerCapture(event.pointerId);
+
+      const delta = targetDisplayOffset - frame.displayOffset;
+      if (delta === 0) return;
+      void surfacePorts.vt?.scroll(terminalId, delta).catch((error) => {
+        logger.error("rust-vt", "scrollbar", error);
+      });
+    },
+    [surfacePorts.vt, terminalId],
+  );
+
+  const handleScrollbarPointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      const drag = scrollbarDragRef.current;
+      if (!drag || drag.pointerId !== event.pointerId) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      const displayOffsetDelta =
+        drag.maximumThumbTop <= 0
+          ? 0
+          : (-(event.clientY - drag.startClientY) / drag.maximumThumbTop) * drag.historySize;
+      const targetDisplayOffset = Math.min(
+        drag.historySize,
+        Math.max(0, Math.round(drag.startDisplayOffset + displayOffsetDelta)),
+      );
+      const scrollDelta = targetDisplayOffset - drag.lastRequestedDisplayOffset;
+      if (scrollDelta === 0) return;
+      drag.lastRequestedDisplayOffset = targetDisplayOffset;
+      void surfacePorts.vt?.scroll(terminalId, scrollDelta).catch((error) => {
+        logger.error("rust-vt", "scrollbar", error);
+      });
+    },
+    [surfacePorts.vt, terminalId],
+  );
+
+  const finishScrollbarPointer = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = scrollbarDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    scrollbarDragRef.current = null;
+  }, []);
+
   const handleGutterLineClick = useCallback(
     (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
@@ -1387,6 +1511,34 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
           onCompositionEnd={handleCompositionEnd}
           onPaste={handlePaste}
         />
+      </div>
+      <div
+        ref={scrollbarTrackRef}
+        className={`rust-vt-scrollbar${scrollbarLayout ? "" : " rust-vt-scrollbar--inactive"}`}
+        role="scrollbar"
+        aria-label="Terminal scrollback"
+        aria-orientation="vertical"
+        aria-valuemin={0}
+        aria-valuemax={scrollbarLayout?.historySize ?? 0}
+        aria-valuenow={
+          scrollbarLayout ? scrollbarLayout.historySize - scrollbarLayout.displayOffset : 0
+        }
+        onMouseDown={(event) => event.stopPropagation()}
+        onPointerDown={handleScrollbarPointerDown}
+        onPointerMove={handleScrollbarPointerMove}
+        onPointerUp={finishScrollbarPointer}
+        onPointerCancel={finishScrollbarPointer}
+        onLostPointerCapture={finishScrollbarPointer}
+      >
+        {scrollbarLayout ? (
+          <div
+            className="rust-vt-scrollbar-thumb"
+            style={{
+              height: `${scrollbarLayout.thumbHeight}px`,
+              transform: `translateY(${scrollbarLayout.thumbTop}px)`,
+            }}
+          />
+        ) : null}
       </div>
       <PasteConfirmDialog
         isOpen={pendingPasteText !== null}

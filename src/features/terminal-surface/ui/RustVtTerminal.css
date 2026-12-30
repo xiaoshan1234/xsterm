@@ -37,3 +37,33 @@
   caret-color: transparent;
   cursor: text;
 }
+
+.rust-vt-scrollbar {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 10px;
+  width: 10px;
+  min-height: 0;
+  background: transparent;
+  touch-action: none;
+  user-select: none;
+}
+
+.rust-vt-scrollbar-thumb {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  left: 2px;
+  min-height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--hairline-strong);
+  transition: background-color 0.15s;
+}
+
+.rust-vt-scrollbar:not(.rust-vt-scrollbar--inactive):hover .rust-vt-scrollbar-thumb {
+  background: var(--muted);
+}
+
+.rust-vt-scrollbar:not(.rust-vt-scrollbar--inactive):active .rust-vt-scrollbar-thumb {
+  background: var(--body);
+}
