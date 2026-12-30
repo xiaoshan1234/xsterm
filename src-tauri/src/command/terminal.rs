@@ -149,6 +149,15 @@ pub fn scroll_vt_display(
     state.scroll(terminal_id, delta)
 }
 
+/// Return the complete normal-screen session text, including scrollback.
+#[tauri::command]
+pub fn get_vt_display_text(
+    terminal_id: u32,
+    state: State<'_, Arc<TerminalVtRegistry>>,
+) -> Result<String, String> {
+    state.all_text(terminal_id)
+}
+
 /// Resize the PTY of an existing session.
 #[tauri::command]
 pub async fn resize_terminal(

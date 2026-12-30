@@ -46,8 +46,16 @@ export async function refreshVtDisplay(
   await invokeFunction<void>("refresh_vt_display", { terminalId });
 }
 
+export async function getVtDisplayText(
+  terminalId: TerminalId,
+  invokeFunction: InvokeFunction = defaultInvoke,
+): Promise<string> {
+  return invokeFunction<string>("get_vt_display_text", { terminalId });
+}
+
 export const vtDisplayActions = {
   subscribeDisplay: subscribeVtDisplay,
   scroll: scrollVtDisplay,
   refresh: refreshVtDisplay,
+  getText: getVtDisplayText,
 };

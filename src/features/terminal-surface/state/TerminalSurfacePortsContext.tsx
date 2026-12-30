@@ -36,6 +36,7 @@ export interface TerminalSurfacePorts {
     ) => Promise<() => void>;
     scroll: (terminalId: TerminalId, delta: number) => Promise<void>;
     refresh: (terminalId: TerminalId) => Promise<void>;
+    getText: (terminalId: TerminalId) => Promise<string>;
   };
   clipboard: {
     readImages: (event: ClipboardEvent) => Promise<File[]>;

@@ -27,6 +27,7 @@ import {
   VT_CELL_UNDERLINE,
   VT_CELL_WIDE_CHAR,
   VT_CELL_WIDE_CHAR_SPACER,
+  VT_MODE_ALT_SCREEN,
   VT_MODE_APP_CURSOR,
   VT_MODE_BRACKETED_PASTE,
   type VtDisplayFrame,
@@ -38,6 +39,7 @@ import {
   type TerminalSelection,
   type TerminalSelectionPoint,
 } from "../application/terminalSelection";
+import { createVtGutterRows, getVtRowText } from "../application/vtGutter";
 import { useTerminalSurfacePorts } from "../state/TerminalSurfacePortsContext";
 import { countLines } from "./textTransform";
 import { usePasteBatcher } from "./usePasteBatcher";
@@ -216,6 +218,16 @@ function shouldConfirmPaste(text: string): boolean {
   return countLines(text).length > 1 || text.length > 50;
 }
 
+function createFullFrameSelection(
+  frame: Pick<VtDisplayFrame, "columns" | "rows">,
+): TerminalSelection | null {
+  if (frame.columns <= 0 || frame.rows <= 0) return null;
+  return {
+    anchor: { row: 0, column: 0 },
+    focus: { row: frame.rows - 1, column: frame.columns - 1 },
+  };
+}
+
 const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTerminal(
   {
     terminalId,
@@ -224,21 +236,25 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     isWindowActive: _isWindowActive = true,
     isConnected,
     properties,
+    bookmarks,
     onFocus,
   },
   ref,
 ) {
   const { currentTheme } = useTheme();
   const surfacePorts = useTerminalSurfacePorts();
+  const gutterOverlayRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const frameRef = useRef<VtDisplayFrame | null>(null);
   const lastRevisionRef = useRef(-1);
+  const gutterSignatureRef = useRef("");
   const animationFrameRef = useRef<number | null>(null);
   const resizeTimerRef = useRef<number | null>(null);
   const lastRequestedGridRef = useRef<string>("");
   const selectionRef = useRef<TerminalSelection | null>(null);
+  const isSelectAllRef = useRef(false);
   const isSelectingRef = useRef(false);
   const selectionMovedRef = useRef(false);
   const selectionPointerIdRef = useRef<number | null>(null);
@@ -247,12 +263,17 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
   const themeRef = useRef(currentTheme);
   const propertiesRef = useRef(properties);
   const isActiveRef = useRef(isActive);
+  const bookmarkSetRef = useRef<Set<number>>(new Set());
+  const [isAlternateBufferActive, setIsAlternateBufferActive] = useState(false);
   const [pendingPasteText, setPendingPasteText] = useState<string | null>(null);
   const { enqueuePaste } = usePasteBatcher(terminalId);
+  const gutterEnabled = properties.gutterEnabled ?? true;
+  const gutterVisible = gutterEnabled && !isAlternateBufferActive;
 
   themeRef.current = currentTheme;
   propertiesRef.current = properties;
   isActiveRef.current = isActive;
+  bookmarkSetRef.current = new Set(bookmarks?.map((bookmark) => bookmark.line) ?? []);
 
   const drawFrame = useCallback((frame: VtDisplayFrame) => {
     const canvas = canvasRef.current;
@@ -370,6 +391,42 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       }
       context.globalAlpha = 1;
     }
+
+    const overlay = gutterOverlayRef.current;
+    if (overlay) {
+      const gutterRows =
+        propertiesRef.current.gutterEnabled === false
+          ? []
+          : createVtGutterRows(frame, bookmarkSetRef.current);
+      if (gutterRows.length === 0) {
+        if (gutterSignatureRef.current !== "hidden") {
+          gutterSignatureRef.current = "hidden";
+          overlay.replaceChildren();
+          overlay.style.display = "none";
+        }
+      } else {
+        const signature = `${gutterRows[0]?.line ?? 0}|${gutterRows.length}|${layout.cellHeight}|${[
+          ...bookmarkSetRef.current,
+        ].join(",")}`;
+        if (signature !== gutterSignatureRef.current) {
+          gutterSignatureRef.current = signature;
+          overlay.style.display = "block";
+          const fragment = document.createDocumentFragment();
+          for (const { row, line, bookmarked } of gutterRows) {
+            const span = document.createElement("span");
+            span.className = bookmarked
+              ? "terminal-gutter-row terminal-gutter-row--bookmarked"
+              : "terminal-gutter-row";
+            span.dataset.line = String(line);
+            span.style.top = `${row * layout.cellHeight}px`;
+            span.style.height = `${layout.cellHeight}px`;
+            span.textContent = String(line + 1);
+            fragment.appendChild(span);
+          }
+          overlay.replaceChildren(fragment);
+        }
+      }
+    }
   }, []);
 
   const scheduleDraw = useCallback(() => {
@@ -402,6 +459,18 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
   );
 
   const copyCurrentSelection = useCallback(async (): Promise<boolean> => {
+    if (isSelectAllRef.current && surfacePorts.vt) {
+      try {
+        const text = await surfacePorts.vt.getText(terminalId);
+        if (!text) return false;
+        await surfacePorts.clipboard.writeText(text);
+        return true;
+      } catch (error) {
+        logger.error("rust-vt", "copyAllText", error);
+        return false;
+      }
+    }
+
     const frame = frameRef.current;
     const selection = selectionRef.current;
     if (!frame || !selection) return false;
@@ -414,15 +483,12 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       logger.error("rust-vt", "copySelection", error);
       return false;
     }
-  }, [surfacePorts.clipboard]);
+  }, [surfacePorts.clipboard, surfacePorts.vt, terminalId]);
 
   const selectAll = useCallback(() => {
+    isSelectAllRef.current = true;
     const frame = frameRef.current;
-    if (!frame) return;
-    selectionRef.current = {
-      anchor: { row: 0, column: 0 },
-      focus: { row: frame.rows - 1, column: frame.columns - 1 },
-    };
+    selectionRef.current = frame ? createFullFrameSelection(frame) : null;
     scheduleDraw();
   }, [scheduleDraw]);
 
@@ -479,7 +545,10 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
           if (frame.revision <= lastRevisionRef.current) return;
           lastRevisionRef.current = frame.revision;
           frameRef.current = frame;
-          if (!isSelectingRef.current && selectionRef.current) {
+          setIsAlternateBufferActive((frame.modeBits & VT_MODE_ALT_SCREEN) !== 0);
+          if (isSelectAllRef.current) {
+            selectionRef.current = createFullFrameSelection(frame);
+          } else if (!isSelectingRef.current && selectionRef.current) {
             selectionRef.current = null;
           }
           scheduleDraw();
@@ -505,12 +574,15 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
   useEffect(() => {
     frameRef.current = null;
     lastRevisionRef.current = -1;
+    gutterSignatureRef.current = "";
     lastRequestedGridRef.current = "";
     selectionRef.current = null;
+    isSelectAllRef.current = false;
     isSelectingRef.current = false;
     selectionMovedRef.current = false;
     selectionPointerIdRef.current = null;
     isReconnectingRef.current = false;
+    setIsAlternateBufferActive(false);
   }, [terminalId]);
 
   useEffect(() => {
@@ -572,8 +644,9 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
   ]);
 
   useEffect(() => {
+    gutterSignatureRef.current = "";
     scheduleDraw();
-  }, [currentTheme, properties, scheduleDraw]);
+  }, [bookmarks, currentTheme, properties, scheduleDraw]);
 
   useEffect(() => {
     const input = inputRef.current;
@@ -673,6 +746,30 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     [properties.mouseWheelScrollLines, surfacePorts.vt, terminalId],
   );
 
+  const handleGutterLineClick = useCallback(
+    (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const row = target?.closest<HTMLElement>(".terminal-gutter-row");
+      if (!row || row.dataset.line === undefined) return;
+      const frame = frameRef.current;
+      if (!frame) return;
+      const line = Number(row.dataset.line);
+      if (!Number.isInteger(line)) return;
+      const visibleRow = line - Math.max(0, frame.historySize - frame.displayOffset);
+      const text =
+        visibleRow >= 0 && visibleRow < frame.rows ? getVtRowText(frame, visibleRow) : "";
+      surfacePorts.session.toggleBookmark(terminalId, line, text);
+    },
+    [surfacePorts.session, terminalId],
+  );
+
+  useEffect(() => {
+    const overlay = gutterOverlayRef.current;
+    if (!overlay) return;
+    overlay.addEventListener("click", handleGutterLineClick);
+    return () => overlay.removeEventListener("click", handleGutterLineClick);
+  }, [handleGutterLineClick]);
+
   const getSelectionPoint = useCallback(
     (clientX: number, clientY: number): TerminalSelectionPoint | null => {
       const frame = frameRef.current;
@@ -699,6 +796,7 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       if (event.button !== 0) return;
       const point = getSelectionPoint(event.clientX, event.clientY);
       if (!point) return;
+      isSelectAllRef.current = false;
       selectionRef.current = { anchor: point, focus: point };
       isSelectingRef.current = true;
       selectionMovedRef.current = false;
@@ -784,7 +882,7 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
 
   return (
     <div
-      className="terminal-host terminal-host--no-gutter rust-vt-terminal"
+      className={`terminal-host${gutterVisible ? "" : " terminal-host--no-gutter"} rust-vt-terminal`}
       onMouseDown={(event) => {
         event.preventDefault();
         onFocus?.();
@@ -796,6 +894,7 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       onPointerCancel={cancelPointerSelection}
       onWheel={handleWheel}
     >
+      <div ref={gutterOverlayRef} className="terminal-gutter-overlay" aria-hidden="true" />
       <div ref={viewportRef} className="rust-vt-viewport">
         <canvas ref={canvasRef} className="rust-vt-canvas" aria-hidden="true" />
         <textarea

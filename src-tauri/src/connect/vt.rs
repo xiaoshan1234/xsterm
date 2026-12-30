@@ -9,7 +9,8 @@ use std::sync::{Arc, Mutex};
 
 use alacritty_terminal::event::{Event, EventListener};
 use alacritty_terminal::grid::{Dimensions, Scroll};
-use alacritty_terminal::term::cell::Cell;
+use alacritty_terminal::index::{Column, Line};
+use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::term::{Config as TermConfig, Term};
 use alacritty_terminal::vte::ansi::{Color, CursorShape, NamedColor, Processor};
 use dashmap::DashMap;
@@ -146,6 +147,46 @@ impl EmulatorState {
     fn scroll(&mut self, delta: i32) {
         self.terminal.scroll_display(Scroll::Delta(delta));
         self.revision = self.revision.wrapping_add(1);
+    }
+
+    fn all_text(&self) -> String {
+        let grid = self.terminal.grid();
+        let columns = grid.columns();
+        let last_column = grid.last_column();
+        let mut lines: Vec<(String, bool)> = Vec::new();
+
+        for line_index in grid.topmost_line().0..=grid.bottommost_line().0 {
+            let row = &grid[Line(line_index)];
+            let wrapped = row[last_column].flags.contains(Flags::WRAPLINE);
+            let mut text = String::new();
+            for column in 0..columns {
+                let cell = &row[Column(column)];
+                if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
+                    continue;
+                }
+                text.push(cell.c);
+                if let Some(zerowidth) = cell.zerowidth() {
+                    text.extend(zerowidth);
+                }
+            }
+            lines.push((text.trim_end_matches(' ').to_string(), wrapped));
+        }
+
+        while lines
+            .last()
+            .is_some_and(|(text, wrapped)| text.is_empty() && !wrapped)
+        {
+            lines.pop();
+        }
+
+        let mut output = String::new();
+        for (index, (text, wrapped)) in lines.iter().enumerate() {
+            output.push_str(text);
+            if index + 1 < lines.len() && !wrapped {
+                output.push('\n');
+            }
+        }
+        output
     }
 
     fn encode_snapshot(&self) -> Vec<u8> {
@@ -306,6 +347,17 @@ impl TerminalVtRegistry {
         session.publish_snapshot()
     }
 
+    /// Return the complete normal-screen session text, including scrollback.
+    pub(crate) fn all_text(&self, terminal_id: u32) -> Result<String, String> {
+        let session = self.get_or_create(terminal_id);
+        let text = session
+            .emulator
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .all_text();
+        Ok(text)
+    }
+
     /// Send the current screen to the subscribed frontend without changing it.
     pub(crate) fn refresh(&self, terminal_id: u32) -> Result<(), String> {
         self.get_or_create(terminal_id).publish_snapshot()
@@ -463,5 +515,24 @@ mod tests {
             .feed(1, b"\x1b[6n")
             .expect("feed device status query");
         assert_eq!(dsr_replies, vec![b"\x1b[1;1R".to_vec()]);
+    }
+
+    #[test]
+    fn all_text_includes_scrollback_and_preserves_wrapped_lines() {
+        let registry = TerminalVtRegistry::default();
+        let mut bytes = Vec::new();
+        for line in 0..30 {
+            bytes.extend_from_slice(format!("line-{line}\r\n").as_bytes());
+        }
+        bytes.extend_from_slice(b"wrapped ");
+        bytes.extend(std::iter::repeat_n(b'x', 80));
+
+        registry.feed(1, &bytes).expect("feed scrollback");
+        let text = registry.all_text(1).expect("read all text");
+
+        assert!(text.contains("line-0"));
+        assert!(text.contains("line-29"));
+        assert!(text.contains("wrapped "));
+        assert!(!text.contains("wrapped \n"));
     }
 }
