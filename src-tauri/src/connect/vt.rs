@@ -350,6 +350,50 @@ impl TerminalVtRegistry {
         Ok(responses)
     }
 
+    /// Replace a terminal's screen with a pane replay sized to the source
+    /// terminal. Used when tmux attaches, since control mode does not resend
+    /// the existing panes' screens.
+    pub(crate) fn replay(
+        &self,
+        terminal_id: u32,
+        columns: u16,
+        rows: u16,
+        bytes: &[u8],
+    ) -> Result<(), String> {
+        self.replace_replay(terminal_id, Some((columns, rows)), bytes)
+    }
+
+    /// Replace the screen contents while preserving the current emulated
+    /// dimensions. Used by an explicit TUI refresh.
+    pub(crate) fn replay_preserving_size(
+        &self,
+        terminal_id: u32,
+        bytes: &[u8],
+    ) -> Result<(), String> {
+        self.replace_replay(terminal_id, None, bytes)
+    }
+
+    fn replace_replay(
+        &self,
+        terminal_id: u32,
+        dimensions: Option<(u16, u16)>,
+        bytes: &[u8],
+    ) -> Result<(), String> {
+        let session = self.get_or_create(terminal_id);
+        {
+            let mut emulator = session
+                .emulator
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let (columns, rows) = dimensions.unwrap_or((emulator.columns, emulator.rows));
+            let revision = emulator.revision;
+            *emulator = EmulatorState::new(columns, rows);
+            emulator.revision = revision;
+            emulator.advance(bytes);
+        }
+        session.publish_snapshot()
+    }
+
     /// Resize the Rust terminal grid after the matching PTY resize succeeds.
     pub(crate) fn resize(&self, terminal_id: u32, columns: u16, rows: u16) -> Result<(), String> {
         let session = self.get_or_create(terminal_id);
@@ -586,5 +630,45 @@ mod tests {
         assert_eq!(lines.len(), 30);
         assert_eq!(lines[0], "line-0");
         assert_eq!(lines[29], "line-29");
+    }
+
+    #[test]
+    fn replay_replaces_the_screen_at_the_requested_size() {
+        let registry = TerminalVtRegistry::default();
+        registry
+            .feed(1, b"stale output")
+            .expect("feed stale output");
+        let revision_before = registry.get_or_create(1).emulator.lock().unwrap().revision;
+
+        registry
+            .replay(1, 120, 40, b"fresh\r\nscreen")
+            .expect("replay pane");
+
+        let session = registry.get_or_create(1);
+        let emulator = session.emulator.lock().unwrap();
+        let frame = emulator.encode_snapshot();
+        let columns = u16::from_le_bytes(frame[6..8].try_into().unwrap());
+        let rows = u16::from_le_bytes(frame[8..10].try_into().unwrap());
+        let revision_after = u64::from_le_bytes(frame[28..36].try_into().unwrap());
+        assert_eq!(columns, 120);
+        assert_eq!(rows, 40);
+        assert_eq!(revision_after, revision_before.wrapping_add(1));
+        assert!(emulator.all_text().contains("fresh"));
+        assert!(!emulator.all_text().contains("stale"));
+    }
+
+    #[test]
+    fn replay_preserving_size_keeps_the_current_grid_dimensions() {
+        let registry = TerminalVtRegistry::default();
+        registry.replay(1, 100, 30, b"old").expect("initial replay");
+        registry
+            .replay_preserving_size(1, b"new")
+            .expect("refresh replay");
+
+        let session = registry.get_or_create(1);
+        let emulator = session.emulator.lock().unwrap();
+        assert_eq!(emulator.columns, 100);
+        assert_eq!(emulator.rows, 30);
+        assert!(emulator.all_text().contains("new"));
     }
 }

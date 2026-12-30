@@ -19,6 +19,19 @@ pub trait EventEmitter: Send + Sync {
     /// Unlike [`EventEmitter::emit`] this bypasses JSON entirely; the payload is
     /// delivered as binary to the WebView.
     fn emit_bytes(&self, terminal_id: u32, bytes: Vec<u8>) -> Result<(), String>;
+
+    /// Replace a terminal's VT screen with a pane capture before live output
+    /// starts flowing. Implementations without a VT grid fall back to a normal
+    /// byte emission.
+    fn replay_bytes(
+        &self,
+        terminal_id: u32,
+        _columns: u16,
+        _rows: u16,
+        bytes: Vec<u8>,
+    ) -> Result<(), String> {
+        self.emit_bytes(terminal_id, bytes)
+    }
 }
 
 /// Tauri-based implementation of [`EventEmitter`].
@@ -70,6 +83,26 @@ impl EventEmitter for TauriEventEmitter {
             Err(error) => {
                 tracing::warn!(terminal_id, %error, "failed to update Rust VT terminal");
             }
+        }
+        if is_display_owner {
+            return Ok(());
+        }
+        self.app
+            .state::<Arc<OutputRouter>>()
+            .send(terminal_id, bytes)
+    }
+
+    fn replay_bytes(
+        &self,
+        terminal_id: u32,
+        columns: u16,
+        rows: u16,
+        bytes: Vec<u8>,
+    ) -> Result<(), String> {
+        let vt_registry = self.app.state::<Arc<TerminalVtRegistry>>();
+        let is_display_owner = vt_registry.is_display_owner(terminal_id);
+        if let Err(error) = vt_registry.replay(terminal_id, columns, rows, &bytes) {
+            tracing::warn!(terminal_id, %error, "failed to replay tmux pane into Rust VT");
         }
         if is_display_owner {
             return Ok(());

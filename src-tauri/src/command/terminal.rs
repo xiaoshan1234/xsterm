@@ -5,6 +5,7 @@ use tauri::{AppHandle, State};
 use crate::connect::event_emitter::{EventEmitter, TauriEventEmitter};
 use crate::connect::output::OutputRouter;
 use crate::connect::registry::TerminalRegistry;
+use crate::connect::tmux::TMUX_REPLAY_SCROLLBACK_LINES;
 use crate::connect::vt::TerminalVtRegistry;
 use crate::feature::logging::terminal_log::TerminalLoggingBackend;
 use crate::shared::terminal::{
@@ -132,11 +133,20 @@ pub fn unsubscribe_vt_display(
 
 /// Re-send the current Rust VT screen without changing terminal state.
 #[tauri::command]
-pub fn refresh_vt_display(
+pub async fn refresh_vt_display(
     terminal_id: u32,
-    state: State<'_, Arc<TerminalVtRegistry>>,
+    terminal_state: State<'_, Arc<TerminalRegistry>>,
+    vt_state: State<'_, Arc<TerminalVtRegistry>>,
 ) -> Result<(), String> {
-    state.refresh(terminal_id)
+    if let Ok(terminal) = terminal_state.get(terminal_id) {
+        if terminal.info.tmux_session_id().is_some() {
+            let replay = terminal_state
+                .capture_tmux_pane(terminal_id, TMUX_REPLAY_SCROLLBACK_LINES)
+                .await?;
+            return vt_state.replay_preserving_size(terminal_id, replay.as_bytes());
+        }
+    }
+    vt_state.refresh(terminal_id)
 }
 
 /// Scroll the visible Rust VT viewport by a relative number of lines.

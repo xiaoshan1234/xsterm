@@ -16,6 +16,7 @@ use crate::connect::ssh_exec::{ssh_exec_capture, ssh_exec_status};
 use crate::shared::terminal::{SplitDirection, SshConfig, TmuxSessionConfig};
 
 const EXTENDED_PANE_FORMAT: &str = "#{window_index}|#{pane_index}|#{pane_id}|#{pane_width}|#{pane_height}|#{pane_left}|#{pane_top}|#{pane_current_command}|#{pane_active}|#{window_name}";
+pub(crate) const TMUX_REPLAY_SCROLLBACK_LINES: i32 = 2000;
 
 #[derive(Debug, Clone)]
 struct ExtendedPaneInfo {
@@ -433,7 +434,6 @@ impl TmuxSession {
                 let xsterm_id = self.allocate_xsterm_id();
                 self.register_pane(pane.handle.clone(), xsterm_id);
                 self.record_pane_window(pane.handle.clone(), tmux_window_id.clone());
-                self.spawn_pane_forwarder(&pane.handle, xsterm_id);
 
                 if !bootstrap_recorded {
                     if let Ok(mut slot) = self.bootstrap_pane.lock() {
@@ -441,6 +441,10 @@ impl TmuxSession {
                     }
                     bootstrap_recorded = true;
                 }
+
+                self.seed_pane_screen(&pane.handle, xsterm_id, pane.cols, pane.rows)
+                    .await;
+                self.spawn_pane_forwarder(&pane.handle, xsterm_id);
 
                 pane_entries.push(serde_json::json!({
                     "tmux_pane_id": pane.handle,
@@ -550,6 +554,9 @@ impl TmuxSession {
         let xsterm_id = self.allocate_xsterm_id();
         self.register_pane(pane.clone(), xsterm_id);
         self.record_pane_window(pane.clone(), window.clone());
+        self.seed_pane_screen(&pane, xsterm_id, details.cols, details.rows)
+            .await;
+        self.spawn_pane_forwarder(&pane, xsterm_id);
         let session_name = self.session_name.clone().unwrap_or_default();
         let _ = self.app_backend.emit(
             "tmux-pane-added",
@@ -570,7 +577,6 @@ impl TmuxSession {
                 "window_name": details.window_name,
             }),
         );
-        self.spawn_pane_forwarder(&pane, xsterm_id);
         Ok((xsterm_id, pane, window))
     }
 
@@ -605,6 +611,9 @@ impl TmuxSession {
         let xsterm_id = self.allocate_xsterm_id();
         self.register_pane(pane.handle.clone(), xsterm_id);
         self.record_pane_window(pane.handle.clone(), window_id.clone());
+        self.seed_pane_screen(&pane.handle, xsterm_id, pane.cols, pane.rows)
+            .await;
+        self.spawn_pane_forwarder(&pane.handle, xsterm_id);
         let session_name = self.session_name.clone().unwrap_or_default();
         if let Ok(mut bindings) = self.window_bindings.lock() {
             bindings.insert(window_id.clone(), xsterm_window_id);
@@ -633,12 +642,11 @@ impl TmuxSession {
                 "layout": "",
             }),
         );
-        self.spawn_pane_forwarder(&pane.handle, xsterm_id);
         Ok((xsterm_window_id, window_id, xsterm_id, pane.handle))
     }
 
-    /// Capture a pane's contents for the one-shot scrollback replay the
-    /// frontend performs when a tmux pane is first mounted.
+    /// Capture a pane's contents as a replay-ready byte stream for the Rust VT
+    /// grid when a tmux pane is registered or explicitly refreshed.
     ///
     /// Plain panes keep the historical behaviour: the main-screen scrollback
     /// (`capture-pane -p -e -J -S -<lines>`). When the pane is running a
@@ -653,9 +661,8 @@ impl TmuxSession {
     /// 3. the TUI's visible alternate-screen content on its exact row grid,
     /// 4. DEC modes for cursor/wrap/keypad/mouse tracking plus cursor position.
     ///
-    /// The frontend keeps applying `normalizeCapturedScrollback` to the whole
-    /// payload; the escape sequences carry no newlines, so they pass through
-    /// untouched.
+    /// Line endings are normalized to CRLF because VT parsers treat bare LF as
+    /// a cursor-down movement rather than a newline plus carriage return.
     pub(crate) async fn capture_pane(&self, pane: &str, lines: i32) -> Result<String, String> {
         self.ensure_pane_bound(pane)?;
 
@@ -687,7 +694,10 @@ impl TmuxSession {
                 .unwrap_or_default()
         };
 
-        Ok(format!("{screen}{}", terminal_modes_replay(&modes)))
+        Ok(normalize_replay_line_endings(&format!(
+            "{screen}{}",
+            terminal_modes_replay(&modes)
+        )))
     }
 
     /// Build an alternate-screen replay script without failing when the host
@@ -926,6 +936,22 @@ impl TmuxSession {
         );
         if let Ok(mut tasks) = self.pane_tasks.lock() {
             tasks.insert(pane.to_string(), handle);
+        }
+    }
+
+    async fn seed_pane_screen(&self, pane: &str, xsterm_id: u32, columns: u16, rows: u16) {
+        let replay = match self.capture_pane(pane, TMUX_REPLAY_SCROLLBACK_LINES).await {
+            Ok(replay) => replay,
+            Err(error) => {
+                tracing::warn!(pane, %error, "failed to capture tmux pane replay");
+                String::new()
+            }
+        };
+        if let Err(error) =
+            self.app_backend
+                .replay_bytes(xsterm_id, columns, rows, replay.into_bytes())
+        {
+            tracing::warn!(xsterm_id, %error, "failed to seed tmux pane replay");
         }
     }
 
@@ -1168,6 +1194,10 @@ fn normalize_capture_output(output: &[u8]) -> String {
         .to_string()
 }
 
+fn normalize_replay_line_endings(text: &str) -> String {
+    text.replace("\r\n", "\n").replace('\n', "\r\n")
+}
+
 /// Compose an alternate-screen replay payload.
 ///
 /// `normal` is the saved main screen (what should be visible once the TUI
@@ -1294,14 +1324,15 @@ fn send_keys_command(pane: &str, payload: &[u8]) -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
     use std::process::Command;
     use std::time::{Duration, Instant};
 
     use super::{
         alternate_screen_replay, build_tmux_target, capture_pane_command, normalize_capture_output,
-        parse_extended_pane_line, parse_pane_terminal_modes, send_keys_command,
-        terminal_modes_replay, PaneTerminalModes, TmuxControl, TmuxHostConfig, TmuxSession,
-        TmuxSocket,
+        normalize_replay_line_endings, parse_extended_pane_line, parse_pane_terminal_modes,
+        send_keys_command, terminal_modes_replay, PaneTerminalModes, TmuxControl, TmuxHostConfig,
+        TmuxSession, TmuxSocket,
     };
     use crate::connect::event_emitter::EventEmitter;
     use crate::shared::terminal::{SshConfig, TmuxSessionConfig};
@@ -1389,6 +1420,14 @@ mod tests {
         assert_eq!(
             normalize_capture_output(b"prompt\n\ncommand"),
             "prompt\n\ncommand"
+        );
+    }
+
+    #[test]
+    fn replay_line_endings_use_crlf() {
+        assert_eq!(
+            normalize_replay_line_endings("prompt\r\nnext\nlast"),
+            "prompt\r\nnext\r\nlast"
         );
     }
 
@@ -1493,6 +1532,78 @@ mod tests {
 
         fn emit_bytes(&self, _terminal_id: u32, _bytes: Vec<u8>) -> Result<(), String> {
             Ok(())
+        }
+    }
+
+    #[derive(Default)]
+    struct RecordingEventEmitter {
+        chunks: std::sync::Mutex<Vec<(u32, Vec<u8>)>>,
+    }
+
+    impl EventEmitter for RecordingEventEmitter {
+        fn emit(&self, _event: &str, _payload: &serde_json::Value) -> Result<(), String> {
+            Ok(())
+        }
+
+        fn emit_bytes(&self, terminal_id: u32, bytes: Vec<u8>) -> Result<(), String> {
+            self.chunks
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .push((terminal_id, bytes));
+            Ok(())
+        }
+    }
+
+    struct WslMultiWindowFixture {
+        socket_name: String,
+        session_name: String,
+    }
+
+    impl WslMultiWindowFixture {
+        fn start() -> Self {
+            let fixture_id = format!(
+                "{}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .expect("system clock")
+                    .as_nanos()
+            );
+            let fixture = Self {
+                socket_name: format!("xsterm-windows-{fixture_id}"),
+                session_name: format!("windows-{fixture_id}"),
+            };
+            let setup_script = format!(
+                r#"
+set -e
+tmux -L "{socket}" kill-server >/dev/null 2>&1 || true
+tmux -L "{socket}" new-session -d -s "{session}" -x 80 -y 24 \
+  "printf 'XSTERM_WINDOW_ONE_SCREEN'; sleep 30"
+tmux -L "{socket}" new-window -t "{session}" \
+  "printf 'XSTERM_WINDOW_TWO_SCREEN'; sleep 30"
+sleep 0.2
+"#,
+                socket = fixture.socket_name,
+                session = fixture.session_name,
+            );
+            let status = Command::new("wsl.exe")
+                .args(["--exec", "bash", "-lc", &setup_script])
+                .status()
+                .expect("start WSL multi-window fixture");
+            assert!(status.success(), "failed to start WSL multi-window fixture");
+            fixture
+        }
+    }
+
+    impl Drop for WslMultiWindowFixture {
+        fn drop(&mut self) {
+            let cleanup_script = format!(
+                "tmux -L '{}' kill-server >/dev/null 2>&1 || true",
+                self.socket_name
+            );
+            let _ = Command::new("wsl.exe")
+                .args(["--exec", "bash", "-lc", &cleanup_script])
+                .status();
         }
     }
 
@@ -1715,6 +1826,47 @@ tmux -L "__SOCKET_NAME__" new-session -d -s "__SESSION_NAME__" \
             .close()
             .await
             .expect("close reconnected tmux control client");
+    }
+
+    #[tokio::test]
+    #[ignore = "requires WSL2 with tmux; run npm run test:tmux:tui"]
+    async fn tmux_attach_replays_every_existing_window() {
+        let fixture = WslMultiWindowFixture::start();
+        let config = TmuxSessionConfig {
+            tmux_session_name: Some(fixture.session_name.clone()),
+            socket_name: Some(fixture.socket_name.clone()),
+            transport: Some("wsl".to_string()),
+            ..TmuxSessionConfig::default()
+        };
+        let emitter = std::sync::Arc::new(RecordingEventEmitter::default());
+
+        let session = TmuxSession::spawn_attach(&config, emitter.clone(), 99)
+            .await
+            .expect("attach multi-window tmux session");
+        let registered_panes = session.registered_panes();
+        assert_eq!(registered_panes.len(), 2);
+
+        let chunks = emitter
+            .chunks
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let recorded_ids: HashSet<u32> = chunks.iter().map(|(id, _)| *id).collect();
+        let registered_ids: HashSet<u32> = registered_panes.iter().map(|(_, id)| *id).collect();
+        assert_eq!(recorded_ids, registered_ids);
+
+        let replay = chunks
+            .iter()
+            .map(|(_, bytes)| String::from_utf8_lossy(bytes))
+            .collect::<Vec<_>>()
+            .join("");
+        assert!(replay.contains("XSTERM_WINDOW_ONE_SCREEN"));
+        assert!(replay.contains("XSTERM_WINDOW_TWO_SCREEN"));
+
+        session
+            .control
+            .close()
+            .await
+            .expect("close multi-window tmux control client");
     }
 
     #[tokio::test]
