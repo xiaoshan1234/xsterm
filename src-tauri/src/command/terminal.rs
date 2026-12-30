@@ -5,6 +5,7 @@ use tauri::{AppHandle, State};
 use crate::connect::event_emitter::{EventEmitter, TauriEventEmitter};
 use crate::connect::output::OutputRouter;
 use crate::connect::registry::TerminalRegistry;
+use crate::connect::vt::TerminalVtRegistry;
 use crate::feature::logging::terminal_log::TerminalLoggingBackend;
 use crate::shared::terminal::{
     LocalTerminalConfig, SshConfig, TerminalInfo, TerminalLoggingConfig,
@@ -106,6 +107,48 @@ pub fn unsubscribe_terminal_output(
     Ok(())
 }
 
+/// Bind the experimental Rust VT renderer to a binary display channel.
+#[tauri::command]
+pub fn subscribe_vt_display(
+    terminal_id: u32,
+    channel: Channel<InvokeResponseBody>,
+    state: State<'_, Arc<TerminalVtRegistry>>,
+    output_state: State<'_, Arc<OutputRouter>>,
+) -> Result<u64, String> {
+    let subscription_id = state.subscribe(terminal_id, channel);
+    output_state.release(terminal_id);
+    Ok(subscription_id)
+}
+
+/// Forget a Rust VT display subscription when the surface unmounts.
+#[tauri::command]
+pub fn unsubscribe_vt_display(
+    terminal_id: u32,
+    subscription_id: u64,
+    state: State<'_, Arc<TerminalVtRegistry>>,
+) {
+    state.unsubscribe(terminal_id, subscription_id);
+}
+
+/// Re-send the current Rust VT screen without changing terminal state.
+#[tauri::command]
+pub fn refresh_vt_display(
+    terminal_id: u32,
+    state: State<'_, Arc<TerminalVtRegistry>>,
+) -> Result<(), String> {
+    state.refresh(terminal_id)
+}
+
+/// Scroll the visible Rust VT viewport by a relative number of lines.
+#[tauri::command]
+pub fn scroll_vt_display(
+    terminal_id: u32,
+    delta: i32,
+    state: State<'_, Arc<TerminalVtRegistry>>,
+) -> Result<(), String> {
+    state.scroll(terminal_id, delta)
+}
+
 /// Resize the PTY of an existing session.
 #[tauri::command]
 pub async fn resize_terminal(
@@ -113,8 +156,10 @@ pub async fn resize_terminal(
     rows: u16,
     cols: u16,
     state: State<'_, Arc<TerminalRegistry>>,
+    vt_state: State<'_, Arc<TerminalVtRegistry>>,
 ) -> Result<(), String> {
-    state.resize(terminal_id, rows, cols).await
+    state.resize(terminal_id, rows, cols).await?;
+    vt_state.resize(terminal_id, cols, rows)
 }
 
 /// Close an existing session.
@@ -122,9 +167,12 @@ pub async fn resize_terminal(
 pub async fn close_terminal(
     terminal_id: u32,
     state: State<'_, Arc<TerminalRegistry>>,
+    vt_state: State<'_, Arc<TerminalVtRegistry>>,
 ) -> Result<(), String> {
     tracing::info!("Closing session: id={}", terminal_id);
-    state.close(terminal_id).await
+    let result = state.close(terminal_id).await;
+    vt_state.remove(terminal_id);
+    result
 }
 
 /// List metadata for all active sessions.

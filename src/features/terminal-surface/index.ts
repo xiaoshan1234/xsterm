@@ -7,6 +7,7 @@ export {
   getTerminalOutput,
   hasSessionOutput,
 } from "./application/terminalOutputBuffer";
+export { vtDisplayActions } from "./infrastructure/vtDisplay";
 export {
   TerminalSurfacePortsProvider,
   useTerminalSurfacePorts,

@@ -66,6 +66,12 @@ impl OutputRouter {
         }
     }
 
+    /// Stop retaining or forwarding raw bytes after a terminal moves to the
+    /// Rust VT display path.
+    pub(crate) fn release(&self, terminal_id: u32) {
+        self.routes.remove(&terminal_id);
+    }
+
     /// Send raw bytes to the session's channel. Before the first subscription,
     /// retain a bounded copy so fast remote prompts are not lost while React
     /// mounts the xterm instance.
