@@ -4,6 +4,7 @@ import {
   consumeTerminalCommandSearchInput,
   createCommandInputCaptureState,
   createCommandSearchInputState,
+  linesContainCommand,
 } from "./commandHistoryCapture";
 
 describe("command history input capture", () => {
@@ -47,5 +48,16 @@ describe("command history input capture", () => {
       lineText: "npm",
       isReplaceable: false,
     });
+  });
+
+  it("finds echoed commands in scrollback even after the prompt scrolls away", () => {
+    expect(
+      linesContainCommand(
+        ["dev@host:~$ git status", "On branch main", "nothing to commit"],
+        "git status",
+      ),
+    ).toBe(true);
+    expect(linesContainCommand(["git st", "atus --short"], "git status --short")).toBe(true);
+    expect(linesContainCommand(["nothing to commit"], "git status")).toBe(false);
   });
 });

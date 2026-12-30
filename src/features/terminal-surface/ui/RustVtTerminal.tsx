@@ -58,6 +58,7 @@ import {
   consumeTerminalCommandSearchInput,
   createCommandInputCaptureState,
   createCommandSearchInputState,
+  linesContainCommand,
 } from "./commandHistoryCapture";
 import { PasteConfirmDialog } from "./PasteConfirmDialog";
 import "./Terminal.css";
@@ -95,7 +96,7 @@ const NAMED_DIM_BLACK = 259;
 const NAMED_BRIGHT_FOREGROUND = 267;
 const NAMED_DIM_FOREGROUND = 268;
 const ECHO_CONFIRMATION_TIMEOUT_MS = 800;
-const MIN_COMMAND_LENGTH = 2;
+const MIN_COMMAND_LENGTH = 1;
 
 interface PendingCommand {
   command: string;
@@ -320,7 +321,7 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
   const selectionPointerIdRef = useRef<number | null>(null);
   const commandCaptureStateRef = useRef(createCommandInputCaptureState());
   const commandSearchStateRef = useRef(createCommandSearchInputState());
-  const pendingCommandRef = useRef<PendingCommand | null>(null);
+  const pendingCommandsRef = useRef<PendingCommand[]>([]);
   const searchStateRef = useRef<{
     query: string;
     activeIndex: number;
@@ -511,32 +512,97 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     });
   }, [drawFrame]);
 
-  const clearPendingCommand = useCallback(() => {
-    const pendingCommand = pendingCommandRef.current;
-    if (pendingCommand) {
-      window.clearTimeout(pendingCommand.timeoutId);
-      pendingCommandRef.current = null;
-    }
+  const removePendingCommand = useCallback((timeoutId: number) => {
+    pendingCommandsRef.current = pendingCommandsRef.current.filter(
+      (pendingCommand) => pendingCommand.timeoutId !== timeoutId,
+    );
   }, []);
 
-  const tryConfirmPendingCommand = useCallback(
-    (clearIfMissing = false) => {
-      const pendingCommand = pendingCommandRef.current;
-      if (!pendingCommand) return;
+  const clearPendingCommands = useCallback(() => {
+    for (const pendingCommand of pendingCommandsRef.current) {
+      window.clearTimeout(pendingCommand.timeoutId);
+    }
+    pendingCommandsRef.current = [];
+  }, []);
+
+  const confirmPendingCommand = useCallback(
+    async (pendingCommand: PendingCommand, verifyScrollback: boolean) => {
+      const exists = pendingCommandsRef.current.some(
+        (candidate) => candidate.timeoutId === pendingCommand.timeoutId,
+      );
+      if (!exists) return;
+
       const frame = frameRef.current;
-      if (
-        !frame ||
-        (frame.modeBits & VT_MODE_ALT_SCREEN) !== 0 ||
-        !frameContainsCommand(frame, pendingCommand.command)
-      ) {
-        if (clearIfMissing) clearPendingCommand();
+      if (frame && (frame.modeBits & VT_MODE_ALT_SCREEN) !== 0) {
+        removePendingCommand(pendingCommand.timeoutId);
+        return;
+      }
+      if (frame && frameContainsCommand(frame, pendingCommand.command)) {
+        removePendingCommand(pendingCommand.timeoutId);
+        surfacePorts.history.recordCommand(terminalId, pendingCommand.command);
+        return;
+      }
+      if (!verifyScrollback) return;
+
+      const vt = surfacePorts.vt;
+      if (vt) {
+        try {
+          const lines = await vt.getLines(terminalId);
+          if (
+            pendingCommandsRef.current.some(
+              (candidate) => candidate.timeoutId === pendingCommand.timeoutId,
+            ) &&
+            linesContainCommand(lines, pendingCommand.command)
+          ) {
+            removePendingCommand(pendingCommand.timeoutId);
+            surfacePorts.history.recordCommand(terminalId, pendingCommand.command);
+            return;
+          }
+        } catch (error) {
+          logger.error("rust-vt", "confirmCommandHistory", error);
+        }
+      }
+      removePendingCommand(pendingCommand.timeoutId);
+    },
+    [removePendingCommand, surfacePorts.history, surfacePorts.vt, terminalId],
+  );
+
+  const captureHistoryInput = useCallback(
+    (data: string) => {
+      const frame = frameRef.current;
+      if (frame && (frame.modeBits & VT_MODE_ALT_SCREEN) !== 0) {
+        commandCaptureStateRef.current = createCommandInputCaptureState();
+        commandSearchStateRef.current = createCommandSearchInputState();
+        clearPendingCommands();
+        surfacePorts.history.reportCommandInput(terminalId, "", true);
         return;
       }
 
-      clearPendingCommand();
-      surfacePorts.history.recordCommand(terminalId, pendingCommand.command);
+      const searchState = consumeTerminalCommandSearchInput(commandSearchStateRef.current, data);
+      commandSearchStateRef.current = searchState;
+      surfacePorts.history.reportCommandInput(
+        terminalId,
+        searchState.lineText,
+        searchState.isReplaceable,
+      );
+      const result = consumeTerminalCommandInput(commandCaptureStateRef.current, data);
+      commandCaptureStateRef.current = result.state;
+      for (const command of result.submittedCommands) {
+        if (command.length < MIN_COMMAND_LENGTH) continue;
+        const timeoutId = window.setTimeout(() => {
+          const pendingCommand = pendingCommandsRef.current.find(
+            (candidate) => candidate.timeoutId === timeoutId,
+          );
+          if (pendingCommand) {
+            void confirmPendingCommand(pendingCommand, true);
+          }
+        }, ECHO_CONFIRMATION_TIMEOUT_MS);
+        const pendingCommand = { command, timeoutId };
+        pendingCommandsRef.current.push(pendingCommand);
+        void confirmPendingCommand(pendingCommand, false);
+      }
     },
-    [clearPendingCommand, surfacePorts.history, terminalId],
+    [clearPendingCommands, confirmPendingCommand, surfacePorts.history, terminalId],
   );
 
   const writeInput = useCallback(
@@ -552,54 +618,12 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
         }
         return;
       }
-      const frame = frameRef.current;
-      if (frame && (frame.modeBits & VT_MODE_ALT_SCREEN) !== 0) {
-        commandCaptureStateRef.current = createCommandInputCaptureState();
-        commandSearchStateRef.current = createCommandSearchInputState();
-        clearPendingCommand();
-        surfacePorts.history.reportCommandInput(terminalId, "", true);
-      } else {
-        const searchState = consumeTerminalCommandSearchInput(
-          commandSearchStateRef.current,
-          filteredData,
-        );
-        commandSearchStateRef.current = searchState;
-        surfacePorts.history.reportCommandInput(
-          terminalId,
-          searchState.lineText,
-          searchState.isReplaceable,
-        );
-        const result = consumeTerminalCommandInput(commandCaptureStateRef.current, filteredData);
-        commandCaptureStateRef.current = result.state;
-        for (const command of result.submittedCommands) {
-          if (command.length < MIN_COMMAND_LENGTH) continue;
-          clearPendingCommand();
-          const timeoutId = window.setTimeout(() => {
-            if (pendingCommandRef.current?.timeoutId === timeoutId) {
-              tryConfirmPendingCommand(true);
-            }
-          }, ECHO_CONFIRMATION_TIMEOUT_MS);
-          pendingCommandRef.current = {
-            command,
-            timeoutId,
-          };
-          tryConfirmPendingCommand(false);
-        }
-      }
+      captureHistoryInput(filteredData);
       void surfacePorts.stream
         .writeBytes(terminalId, new TextEncoder().encode(filteredData))
         .catch((error) => logger.error("rust-vt", "writeInput", error));
     },
-    [
-      clearPendingCommand,
-      isConnected,
-      kind,
-      surfacePorts.history,
-      surfacePorts.session,
-      surfacePorts.stream,
-      terminalId,
-      tryConfirmPendingCommand,
-    ],
+    [captureHistoryInput, isConnected, kind, surfacePorts.session, surfacePorts.stream, terminalId],
   );
 
   const copyCurrentSelection = useCallback(async (): Promise<boolean> => {
@@ -633,14 +657,20 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     if (!isActive || !isConnected) {
       commandCaptureStateRef.current = createCommandInputCaptureState();
       commandSearchStateRef.current = createCommandSearchInputState();
-      clearPendingCommand();
       surfacePorts.history.reportCommandInput(terminalId, "", true);
     }
-    return () => {
-      clearPendingCommand();
+    if (!isConnected) {
+      clearPendingCommands();
+    }
+  }, [clearPendingCommands, isActive, isConnected, surfacePorts.history, terminalId]);
+
+  useEffect(
+    () => () => {
+      clearPendingCommands();
       surfacePorts.history.reportCommandInput(terminalId, "", true);
-    };
-  }, [clearPendingCommand, isActive, isConnected, surfacePorts.history, terminalId]);
+    },
+    [clearPendingCommands, surfacePorts.history, terminalId],
+  );
 
   const selectAll = useCallback(() => {
     isSelectAllRef.current = true;
@@ -792,10 +822,12 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
 
   const toggleBookmarkAtCursor = useCallback(() => {
     const frame = frameRef.current;
-    if (!frame || frame.displayOffset !== 0) return;
-    if (frame.cursorRow < 0 || frame.cursorRow >= frame.rows) return;
+    if (!frame) return;
     const line = frame.historySize + frame.cursorRow;
-    const text = getVtRowText(frame, frame.cursorRow);
+    const text =
+      frame.displayOffset === 0 && frame.cursorRow >= 0 && frame.cursorRow < frame.rows
+        ? getVtRowText(frame, frame.cursorRow)
+        : "";
     surfacePorts.session.toggleBookmark(terminalId, line, text);
   }, [surfacePorts.session, terminalId]);
 
@@ -853,9 +885,10 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       }
       const bracketedPasteMode =
         ((frameRef.current?.modeBits ?? 0) & VT_MODE_BRACKETED_PASTE) !== 0;
+      captureHistoryInput(text);
       enqueuePaste(text, bracketedPasteMode);
     },
-    [enqueuePaste, isConnected],
+    [captureHistoryInput, enqueuePaste, isConnected],
   );
 
   const pasteImages = useCallback(
@@ -929,6 +962,9 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
           } else if (!isSelectingRef.current && selectionRef.current) {
             selectionRef.current = null;
           }
+          for (const pendingCommand of [...pendingCommandsRef.current]) {
+            void confirmPendingCommand(pendingCommand, false);
+          }
           scheduleDraw();
         } catch (error) {
           logger.error("rust-vt", "decodeDisplayFrame", error);
@@ -947,7 +983,7 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       isActiveSubscription = false;
       unsubscribe?.();
     };
-  }, [applySearchSelection, scheduleDraw, surfacePorts.vt, terminalId]);
+  }, [applySearchSelection, confirmPendingCommand, scheduleDraw, surfacePorts.vt, terminalId]);
 
   useEffect(() => {
     frameRef.current = null;
@@ -961,12 +997,12 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     selectionPointerIdRef.current = null;
     commandCaptureStateRef.current = createCommandInputCaptureState();
     commandSearchStateRef.current = createCommandSearchInputState();
-    clearPendingCommand();
+    clearPendingCommands();
     searchStateRef.current = null;
     pendingSearchMatchRef.current = null;
     isReconnectingRef.current = false;
     setIsAlternateBufferActive(false);
-  }, [clearPendingCommand, terminalId]);
+  }, [clearPendingCommands, terminalId]);
 
   useEffect(() => {
     const viewport = viewportRef.current;
@@ -1185,8 +1221,10 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       const text =
         visibleRow >= 0 && visibleRow < frame.rows ? getVtRowText(frame, visibleRow) : "";
       surfacePorts.session.toggleBookmark(terminalId, line, text);
+      onFocus?.();
+      inputRef.current?.focus();
     },
-    [surfacePorts.session, terminalId],
+    [onFocus, surfacePorts.session, terminalId],
   );
 
   useEffect(() => {
@@ -1220,6 +1258,7 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
       if (event.button !== 0) return;
+      if ((event.target as HTMLElement | null)?.closest(".terminal-gutter-overlay")) return;
       const point = getSelectionPoint(event.clientX, event.clientY);
       if (!point) return;
       isSelectAllRef.current = false;
@@ -1296,10 +1335,13 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
       setPendingPasteText(null);
       const bracketedPasteMode =
         ((frameRef.current?.modeBits ?? 0) & VT_MODE_BRACKETED_PASTE) !== 0;
+      if (isConnected) {
+        captureHistoryInput(text);
+      }
       enqueuePaste(text, bracketedPasteMode);
       window.requestAnimationFrame(() => inputRef.current?.focus());
     },
-    [enqueuePaste],
+    [captureHistoryInput, enqueuePaste, isConnected],
   );
 
   const handleCancelPaste = useCallback(() => {
@@ -1311,6 +1353,7 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     <div
       className={`terminal-host${gutterVisible ? "" : " terminal-host--no-gutter"} rust-vt-terminal`}
       onMouseDown={(event) => {
+        if ((event.target as HTMLElement | null)?.closest(".terminal-gutter-overlay")) return;
         event.preventDefault();
         onFocus?.();
         inputRef.current?.focus();

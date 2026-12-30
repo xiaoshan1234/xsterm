@@ -175,6 +175,26 @@ export function consumeTerminalCommandSearchInput(
   return { lineText, isReplaceable };
 }
 
+export function linesContainCommand(lines: readonly string[], command: string): boolean {
+  const needle = normalizeEchoText(command);
+  if (!needle) return false;
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    const firstLine = Math.max(0, index - 4);
+    let windowText = "";
+    for (let line = firstLine; line <= index; line += 1) {
+      windowText += lines[line] ?? "";
+    }
+    if (normalizeEchoText(windowText).includes(needle)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function normalizeEchoText(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
+}
+
 function readCsiSequence(input: string, start: number): string {
   if (!input.startsWith(`${ESC}[`, start)) return "";
   let end = start + 2;
