@@ -52,6 +52,7 @@ import { useTerminalViewport } from "../state/TerminalViewportContext";
 import { countLines } from "./textTransform";
 import { usePasteBatcher } from "./usePasteBatcher";
 import { filterTerminalInput } from "./terminalInput";
+import { calculateTerminalGridSize } from "./terminalGridSizing";
 import { buildHistoryInputReplacement } from "./historyInputCompletion";
 import {
   consumeTerminalCommandInput,
@@ -293,7 +294,7 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     terminalId,
     kind,
     isActive = true,
-    isWindowActive: _isWindowActive = true,
+    isWindowActive = true,
     isConnected,
     properties,
     bookmarks,
@@ -1015,13 +1016,18 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
         canvasRef.current?.getContext("2d") ?? null,
         currentProperties,
       );
-      const isFixed = currentProperties.sizingMode === "fixed";
-      const columns = isFixed
-        ? Math.max(2, currentProperties.cols ?? 80)
-        : Math.max(2, Math.floor(rect.width / layout.cellWidth));
-      const rows = isFixed
-        ? Math.max(1, currentProperties.rows ?? 24)
-        : Math.max(1, Math.floor(rect.height / layout.cellHeight));
+      const gridSize = calculateTerminalGridSize({
+        isWindowActive,
+        sizingMode: currentProperties.sizingMode,
+        width: rect.width,
+        height: rect.height,
+        cellWidth: layout.cellWidth,
+        cellHeight: layout.cellHeight,
+        fixedColumns: currentProperties.cols,
+        fixedRows: currentProperties.rows,
+      });
+      if (!gridSize) return;
+      const { columns, rows } = gridSize;
       const signature = `${columns}x${rows}`;
       if (lastRequestedGridRef.current !== signature) {
         lastRequestedGridRef.current = signature;
@@ -1057,6 +1063,7 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     properties.lineHeight,
     properties.rows,
     properties.sizingMode,
+    isWindowActive,
     scheduleDraw,
     surfacePorts.session,
     terminalId,
@@ -1065,7 +1072,7 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
   useEffect(() => {
     gutterSignatureRef.current = "";
     scheduleDraw();
-  }, [bookmarks, currentTheme, properties, scheduleDraw]);
+  }, [bookmarks, currentTheme, isWindowActive, properties, scheduleDraw]);
 
   useEffect(() => {
     const input = inputRef.current;
