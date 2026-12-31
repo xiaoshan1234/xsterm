@@ -60,7 +60,7 @@ describe("AppShellPreview", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Version" }));
 
     expect(screen.getByRole("heading", { name: "Version" })).toBeTruthy();
-    expect(screen.getByText("Version 0.3.1")).toBeTruthy();
+    expect(screen.getByText("Version 0.4.1")).toBeTruthy();
     expect(screen.getByText("Commit abc1234")).toBeTruthy();
   });
 
@@ -71,7 +71,7 @@ describe("AppShellPreview", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Update" }));
 
     expect(screen.getByRole("heading", { name: "Update" })).toBeTruthy();
-    expect(screen.getByText("Current version: 0.3.1")).toBeTruthy();
+    expect(screen.getByText("Current version: 0.4.1")).toBeTruthy();
   });
 
   it("opens the license dialog from Help", () => {
