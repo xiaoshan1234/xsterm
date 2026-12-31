@@ -3,6 +3,8 @@ use tauri::State;
 
 use crate::connect::event_emitter::{EventEmitter, TauriEventEmitter};
 use crate::connect::registry::TerminalRegistry;
+use crate::connect::tui_resize::schedule_tmux_tui_resize_refresh;
+use crate::connect::vt::TerminalVtRegistry;
 use crate::shared::terminal::{TerminalInfo, TmuxSessionConfig};
 
 /// Resize the tmux control client so its attached window follows the xsterm
@@ -13,8 +15,18 @@ pub async fn resize_tmux_window(
     cols: u16,
     rows: u16,
     state: State<'_, Arc<TerminalRegistry>>,
+    vt_state: State<'_, Arc<TerminalVtRegistry>>,
 ) -> Result<(), String> {
-    state.resize_tmux_window(controller_id, cols, rows).await
+    state.resize_tmux_window(controller_id, cols, rows).await?;
+    let terminal_ids = state.tmux_pane_terminal_ids(controller_id)?;
+    for terminal_id in terminal_ids {
+        schedule_tmux_tui_resize_refresh(
+            Arc::clone(state.inner()),
+            Arc::clone(vt_state.inner()),
+            terminal_id,
+        );
+    }
+    Ok(())
 }
 
 /// Create a new tmux `-CC` controller session.

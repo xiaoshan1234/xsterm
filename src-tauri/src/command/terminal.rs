@@ -6,6 +6,7 @@ use crate::connect::event_emitter::{EventEmitter, TauriEventEmitter};
 use crate::connect::output::OutputRouter;
 use crate::connect::registry::TerminalRegistry;
 use crate::connect::tmux::TMUX_REPLAY_SCROLLBACK_LINES;
+use crate::connect::tui_resize::schedule_tmux_tui_resize_refresh;
 use crate::connect::vt::TerminalVtRegistry;
 use crate::feature::logging::terminal_log::TerminalLoggingBackend;
 use crate::shared::terminal::{
@@ -186,8 +187,19 @@ pub async fn resize_terminal(
     state: State<'_, Arc<TerminalRegistry>>,
     vt_state: State<'_, Arc<TerminalVtRegistry>>,
 ) -> Result<(), String> {
+    let is_tmux = state
+        .get(terminal_id)
+        .is_ok_and(|terminal| terminal.info.tmux_session_id().is_some());
     state.resize(terminal_id, rows, cols).await?;
-    vt_state.resize(terminal_id, cols, rows)
+    vt_state.resize(terminal_id, cols, rows)?;
+    if is_tmux {
+        schedule_tmux_tui_resize_refresh(
+            Arc::clone(state.inner()),
+            Arc::clone(vt_state.inner()),
+            terminal_id,
+        );
+    }
+    Ok(())
 }
 
 /// Close an existing session.

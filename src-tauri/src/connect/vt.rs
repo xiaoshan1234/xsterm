@@ -6,12 +6,13 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use alacritty_terminal::event::{Event, EventListener};
 use alacritty_terminal::grid::{Dimensions, Scroll};
 use alacritty_terminal::index::{Column, Line};
 use alacritty_terminal::term::cell::{Cell, Flags};
-use alacritty_terminal::term::{Config as TermConfig, Term};
+use alacritty_terminal::term::{Config as TermConfig, Term, TermMode};
 use alacritty_terminal::vte::ansi::{Color, CursorShape, NamedColor, Processor};
 use dashmap::DashMap;
 use tauri::ipc::{Channel, InvokeResponseBody};
@@ -149,6 +150,10 @@ impl EmulatorState {
         self.revision = self.revision.wrapping_add(1);
     }
 
+    fn is_alternate_screen(&self) -> bool {
+        self.terminal.mode().contains(TermMode::ALT_SCREEN)
+    }
+
     fn all_text(&self) -> String {
         let grid = self.terminal.grid();
         let columns = grid.columns();
@@ -279,6 +284,8 @@ struct SubscriptionState {
 struct VtSession {
     emulator: Mutex<EmulatorState>,
     subscription: Mutex<SubscriptionState>,
+    resize_generation: AtomicU64,
+    last_output_at: Mutex<Instant>,
 }
 
 impl VtSession {
@@ -286,7 +293,16 @@ impl VtSession {
         Self {
             emulator: Mutex::new(EmulatorState::new(DEFAULT_COLUMNS, DEFAULT_ROWS)),
             subscription: Mutex::new(SubscriptionState::default()),
+            resize_generation: AtomicU64::new(0),
+            last_output_at: Mutex::new(Instant::now()),
         }
+    }
+
+    fn mark_output(&self) {
+        *self
+            .last_output_at
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Instant::now();
     }
 
     fn has_subscriber(&self) -> bool {
@@ -341,6 +357,7 @@ impl TerminalVtRegistry {
     /// Feed raw PTY output into the terminal's authoritative Rust screen.
     pub(crate) fn feed(&self, terminal_id: u32, bytes: &[u8]) -> Result<Vec<Vec<u8>>, String> {
         let session = self.get_or_create(terminal_id);
+        session.mark_output();
         let responses = session
             .emulator
             .lock()
@@ -403,6 +420,40 @@ impl TerminalVtRegistry {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .resize(columns, rows);
         session.publish_snapshot()
+    }
+
+    /// Invalidate older resize refresh tasks and return the latest generation.
+    pub(crate) fn begin_resize_generation(&self, terminal_id: u32) -> u64 {
+        self.get_or_create(terminal_id)
+            .resize_generation
+            .fetch_add(1, Ordering::SeqCst)
+            .wrapping_add(1)
+    }
+
+    /// Commit a resize snapshot only when no newer resize has superseded it.
+    pub(crate) fn is_resize_generation_current(&self, terminal_id: u32, generation: u64) -> bool {
+        self.sessions
+            .get(&terminal_id)
+            .is_some_and(|session| session.resize_generation.load(Ordering::SeqCst) == generation)
+    }
+
+    pub(crate) fn last_output_at(&self, terminal_id: u32) -> Option<Instant> {
+        self.sessions.get(&terminal_id).map(|session| {
+            *session
+                .last_output_at
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+        })
+    }
+
+    pub(crate) fn is_alternate_screen(&self, terminal_id: u32) -> bool {
+        self.sessions.get(&terminal_id).is_some_and(|session| {
+            session
+                .emulator
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .is_alternate_screen()
+        })
     }
 
     /// Scroll the visible terminal viewport by a relative number of lines.
@@ -672,5 +723,17 @@ mod tests {
         assert_eq!(emulator.columns, 100);
         assert_eq!(emulator.rows, 30);
         assert!(emulator.all_text().contains("new"));
+    }
+
+    #[test]
+    fn newer_resize_generation_invalidates_older_refresh() {
+        let registry = TerminalVtRegistry::default();
+        let first = registry.begin_resize_generation(1);
+        assert!(registry.is_resize_generation_current(1, first));
+
+        let second = registry.begin_resize_generation(1);
+        assert_ne!(first, second);
+        assert!(!registry.is_resize_generation_current(1, first));
+        assert!(registry.is_resize_generation_current(1, second));
     }
 }

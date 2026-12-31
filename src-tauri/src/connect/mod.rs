@@ -16,4 +16,5 @@ pub(crate) mod ssh;
 pub(crate) mod ssh_exec;
 pub(crate) mod terminal;
 pub(crate) mod tmux;
+pub(crate) mod tui_resize;
 pub(crate) mod vt;

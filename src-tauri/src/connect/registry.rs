@@ -369,6 +369,15 @@ impl TerminalRegistry {
         controller.resize_client(cols, rows).await
     }
 
+    pub(crate) fn tmux_pane_terminal_ids(&self, controller_id: u32) -> Result<Vec<u32>, String> {
+        let controller = self.tmux_controller(controller_id)?;
+        Ok(controller
+            .registered_panes()
+            .into_iter()
+            .map(|(_, terminal_id)| terminal_id)
+            .collect())
+    }
+
     pub(crate) async fn upload_image(
         &self,
         id: u32,

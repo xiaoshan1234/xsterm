@@ -111,7 +111,6 @@ const NAMED_DIM_BLACK = 259;
 const NAMED_BRIGHT_FOREGROUND = 267;
 const NAMED_DIM_FOREGROUND = 268;
 const ECHO_CONFIRMATION_TIMEOUT_MS = 800;
-const TUI_REFRESH_AFTER_RESIZE_MS = 240;
 const MIN_COMMAND_LENGTH = 1;
 
 interface PendingCommand {
@@ -1082,27 +1081,6 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
   useEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
-    let isEffectActive = true;
-    let tuiRefreshTimer: number | null = null;
-
-    const scheduleTuiRefresh = () => {
-      if (tuiRefreshTimer !== null) {
-        window.clearTimeout(tuiRefreshTimer);
-      }
-      tuiRefreshTimer = window.setTimeout(() => {
-        tuiRefreshTimer = null;
-        if (!isEffectActive) return;
-        if (
-          kind !== "tmux-pane" ||
-          ((frameRef.current?.modeBits ?? 0) & VT_MODE_ALT_SCREEN) === 0
-        ) {
-          return;
-        }
-        void surfacePorts.vt?.refresh(terminalId).catch((error) => {
-          logger.error("rust-vt", "refreshAfterResize", error);
-        });
-      }, TUI_REFRESH_AFTER_RESIZE_MS);
-    };
 
     const measureAndResize = () => {
       const rect = viewport.getBoundingClientRect();
@@ -1133,16 +1111,9 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
         // dimensions. Without this report the pane and the Alacritty grid can
         // settle at different widths, leaving stale cells during TUI repaints.
         surfacePorts.session.reportSize(terminalId, rows, columns);
-        void surfacePorts.session
-          .resize(terminalId, rows, columns)
-          .catch((error) => {
-            logger.error("rust-vt", "resize", error);
-          })
-          .finally(() => {
-            if (isEffectActive && kind === "tmux-pane") {
-              scheduleTuiRefresh();
-            }
-          });
+        void surfacePorts.session.resize(terminalId, rows, columns).catch((error) => {
+          logger.error("rust-vt", "resize", error);
+        });
       }
       scheduleDraw();
     };
@@ -1159,17 +1130,12 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     scheduleResize();
 
     return () => {
-      isEffectActive = false;
       observer.disconnect();
       if (resizeTimerRef.current !== null) {
         window.clearTimeout(resizeTimerRef.current);
       }
-      if (tuiRefreshTimer !== null) {
-        window.clearTimeout(tuiRefreshTimer);
-      }
     };
   }, [
-    kind,
     properties.cols,
     properties.fontFamily,
     properties.fontSize,
@@ -1179,7 +1145,6 @@ const RustVtTerminal = forwardRef<TerminalRef, TerminalProps>(function RustVtTer
     properties.sizingMode,
     scheduleDraw,
     surfacePorts.session,
-    surfacePorts.vt,
     terminalId,
   ]);
 
